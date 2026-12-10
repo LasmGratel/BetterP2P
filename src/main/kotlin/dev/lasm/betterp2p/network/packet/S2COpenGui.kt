@@ -41,12 +41,12 @@ class S2COpenGui(
 
 val ClientOpenGuiHandler: ((S2COpenGui, IPayloadContext) -> Unit) =
     { message: S2COpenGui, ctx: IPayloadContext ->
-        val gui = Minecraft.getInstance().screen
-        if (gui is GuiAdvancedMemoryCard) {
-            gui.refreshInfo(message.infos)
-            gui.memoryInfo = message.memoryInfo
-        } else {
-            Minecraft.getInstance().submit {
+        Minecraft.getInstance().submit {
+            val gui = Minecraft.getInstance().screen
+            if (gui is GuiAdvancedMemoryCard) {
+                gui.refreshInfo(message.infos)
+                gui.memoryInfo = message.memoryInfo
+            } else {
                 Minecraft.getInstance()
                     .setScreen(
                         GuiAdvancedMemoryCard(

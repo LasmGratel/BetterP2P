@@ -24,6 +24,7 @@ import dev.lasm.betterp2p.util.p2p.ClientTunnelInfo
 import java.util.Optional
 import kotlin.jvm.optionals.getOrNull
 import net.minecraft.ChatFormatting
+import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.Font
 import net.minecraft.client.gui.GuiGraphics
 import net.minecraft.client.gui.components.Button
@@ -133,7 +134,7 @@ class GuiAdvancedMemoryCard(val theMenu: AdvancedMemoryCardMenu) :
     val scrollBar = WidgetScrollBar(tableX, tableY)
 
     val searchBar: EditBox by lazy {
-        object : EditBox(font, 0, 0, 100, 10, Component.empty()), ITooltip {
+        object : EditBox(getFont(), 0, 0, 100, 10, Component.empty()), ITooltip {
             override fun getTooltipMessage(): MutableList<Component> {
                 return sortRules.toMutableList()
             }
@@ -148,7 +149,7 @@ class GuiAdvancedMemoryCard(val theMenu: AdvancedMemoryCardMenu) :
         }
     }
 
-    fun getFont(): Font = font
+    fun getFont(): Font = font ?: Minecraft.getInstance().font
 
     val modeButton by lazy { IconButton((mode.ordinal + 3) * 32, 232, ::onChangeMode) }
 
