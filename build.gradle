@@ -1,7 +1,7 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
-    id 'net.neoforged.gradle.userdev' version '7.0.192'
+    id 'net.neoforged.gradle.userdev' version '7.1.39'
     id 'org.jetbrains.kotlin.jvm' version "2.2.20"
     id 'com.diffplug.spotless-changelog' version "3.0.2"
     id 'com.diffplug.spotless' version '6.21.0'
@@ -9,7 +9,7 @@ plugins {
 }
 
 group = 'dev.lasm.betterp2p'
-version = '1.5.2'
+version = '1.5.3'
 
 base.archivesName = project.name
 
