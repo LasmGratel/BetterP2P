@@ -216,16 +216,22 @@ class InfoList(initList: Collection<InfoWrapper>, private val search: KProperty0
             else -> "\u0001" + formatFrequency(group.frequency)
         }
 
-    private val memberOrder: Comparator<InfoWrapper> =
-        compareBy<InfoWrapper>(
-            { it.output },
-            { it.name.lowercase() },
-            { it.loc.dim.location().toString() },
-            { it.loc.pos.x },
-            { it.loc.pos.y },
-            { it.loc.pos.z },
-            { it.loc.facing.ordinal }
-        )
+    private companion object {
+        /**
+         * Order of the P2Ps in a network. In the companion object because [refresh] runs from
+         * `init`, before the properties declared after it are set.
+         */
+        val memberOrder: Comparator<InfoWrapper> =
+            compareBy<InfoWrapper>(
+                { it.output },
+                { it.name.lowercase() },
+                { it.loc.dim.location().toString() },
+                { it.loc.pos.x },
+                { it.loc.pos.y },
+                { it.loc.pos.z },
+                { it.loc.facing.ordinal }
+            )
+    }
 
     /** Regroups, applies the search and rebuilds the lines. */
     fun refresh() {
