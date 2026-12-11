@@ -50,7 +50,7 @@ object BetterP2P {
     val ADVANCED_MEMORY_CARD_MENU: DeferredHolder<MenuType<*>, MenuType<AdvancedMemoryCardMenu>> =
         MENUS.register(
             "advanced_memory_card",
-            Supplier { MenuType(::AdvancedMemoryCardMenu, FeatureFlagSet.of()) }
+            Supplier { MenuType(::AdvancedMemoryCardMenu, FeatureFlagSet.of()) },
         )
 
     val DATA_COMPONENTS: DeferredRegister.DataComponents =
@@ -86,7 +86,7 @@ object BetterP2P {
             event.tabKey ==
                 ResourceKey.create(
                     Registries.CREATIVE_MODE_TAB,
-                    ResourceLocation.fromNamespaceAndPath("ae2", "main")
+                    ResourceLocation.fromNamespaceAndPath("ae2", "main"),
                 )
         )
             event.accept(ADVANCED_MEMORY_CARD_ITEM.get())
@@ -105,7 +105,7 @@ object BetterP2P {
                 Minecraft.getInstance().player,
                 poseStack,
                 buffers,
-                camera
+                camera,
             )
         }
     }

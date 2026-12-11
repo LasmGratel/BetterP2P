@@ -35,25 +35,25 @@ object ModNetwork {
         reg.playToServer(
             C2SUpdateMemoryInfo.TYPE,
             C2SUpdateMemoryInfo.STREAM_CODEC,
-            ServerUpdateMemoryInfoHandler
+            ServerUpdateMemoryInfoHandler,
         )
         reg.playToServer(C2SRenameP2P.TYPE, C2SRenameP2P.STREAM_CODEC, ServerRenameP2PTunnelHandler)
         reg.playToServer(
             C2SRefreshP2PList.TYPE,
             C2SRefreshP2PList.STREAM_CODEC,
-            ServerRefreshP2PListHandler
+            ServerRefreshP2PListHandler,
         )
         reg.playToServer(C2SUnlinkP2P.TYPE, C2SUnlinkP2P.STREAM_CODEC, ServerUnlinkP2PHandler)
         reg.playToServer(
             C2SCreateNetwork.TYPE,
             C2SCreateNetwork.STREAM_CODEC,
-            ServerCreateNetworkHandler
+            ServerCreateNetworkHandler,
         )
         reg.playToServer(C2SSetRole.TYPE, C2SSetRole.STREAM_CODEC, ServerSetRoleHandler)
         reg.playToServer(
             C2SChangeP2PType.TYPE,
             C2SChangeP2PType.STREAM_CODEC,
-            ServerTypeChangeHandler
+            ServerTypeChangeHandler,
         )
     }
 
@@ -70,7 +70,7 @@ object ModNetwork {
         if (player !is ServerPlayer) return
         PacketDistributor.sendToPlayer(
             player,
-            S2CUpdateP2P(state.gridCache.retrieveP2PList(), true)
+            S2CUpdateP2P(state.gridCache.retrieveP2PList(), true),
         )
     }
 
@@ -87,7 +87,7 @@ object ModNetwork {
                 override fun createMenu(
                     id: Int,
                     inventory: Inventory,
-                    player: Player
+                    player: Player,
                 ): AbstractContainerMenu {
                     return AdvancedMemoryCardMenu(id, inventory).also {
                         it.memoryInfo = info
@@ -98,7 +98,7 @@ object ModNetwork {
                 override fun getDisplayName(): Component {
                     return Component.translatable("item.betterp2p.advanced_memory_card")
                 }
-            }
+            },
         )
         PacketDistributor.sendToPlayer(player, S2COpenGui(infos, info))
     }

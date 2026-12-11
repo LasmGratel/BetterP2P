@@ -63,7 +63,7 @@ class WidgetScrollBar(x: Int, y: Int) : AbstractWidget(x, y, 12, 15, Component.e
         mouseX: Double,
         mouseY: Double,
         scrollX: Double,
-        scrollY: Double
+        scrollY: Double,
     ): Boolean {
         var delta = scrollY.toInt()
         delta = (-delta).coerceIn(-1, 1)

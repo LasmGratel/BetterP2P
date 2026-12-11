@@ -16,6 +16,7 @@ class AdvancedMemoryCardMenu(id: Int, inv: Inventory?) :
 
     /** False until the server sent the P2P list and memory info (see S2COpenGui). */
     var synced: Boolean = false
+
     override fun quickMoveStack(player: Player, i: Int): ItemStack {
         return ItemStack.EMPTY
     }

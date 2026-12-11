@@ -23,7 +23,7 @@ private const val s = "gui.advanced_memory_card.types.filtered"
 class P2PTypeButton(
     val type: KProperty0<ClientTunnelInfo?>,
     onPress: OnPress,
-    private val onSecondaryPress: OnPress
+    private val onSecondaryPress: OnPress,
 ) : IconButton(0, 0, onPress), ITypeReceiver {
     init {
         updateHoverText()
@@ -40,6 +40,7 @@ class P2PTypeButton(
         index = indexOf(type.get())
         updateHoverText()
     }
+
     private val me =
         BetterP2P.proxy.getP2PFromClass(MEP2PTunnelPart::class.java) as ClientTunnelInfo
     private val fluid =
@@ -87,7 +88,7 @@ class P2PTypeButton(
                 x = this.x + 2,
                 y = this.y + 2,
                 width = 28,
-                height = 28
+                height = 28,
             )
         } else {
             drawBlockIcon(
@@ -96,7 +97,7 @@ class P2PTypeButton(
                 x = this.x + 12,
                 y = this.y + 12,
                 width = 18,
-                height = 18
+                height = 18,
             )
             drawBlockIcon(
                 guiGraphics,
@@ -104,7 +105,7 @@ class P2PTypeButton(
                 x = this.x + 7,
                 y = this.y + 7,
                 width = 18,
-                height = 18
+                height = 18,
             )
             drawBlockIcon(
                 guiGraphics,
@@ -112,7 +113,7 @@ class P2PTypeButton(
                 x = this.x + 2,
                 y = this.y + 2,
                 width = 18,
-                height = 18
+                height = 18,
             )
         }
     }
@@ -122,13 +123,13 @@ class P2PTypeButton(
             if (type.get() == null) {
                 Component.translatable(
                     "gui.advanced_memory_card.types.filtered",
-                    Component.translatable("gui.advanced_memory_card.types.any")
+                    Component.translatable("gui.advanced_memory_card.types.any"),
                 )
             } else {
                 Component.translatable(
                     "gui.advanced_memory_card.types.filtered",
                     (type.get()!!.stack.displayName as MutableComponent).withStyle(
-                        ChatFormatting.GREEN
+                        ChatFormatting.GREEN,
                     ),
                 )
             }

@@ -10,10 +10,11 @@ import net.minecraft.world.item.ItemStack
 open class TunnelInfo(
     val index: Int,
     val stack: ItemStack,
-    val clazz: Class<out P2PTunnelPart<*>>
+    val clazz: Class<out P2PTunnelPart<*>>,
 ) {
     val dispName: Component =
         stack.displayName ?: Component.literal("<Unknown P2P Type>").withStyle(ChatFormatting.RED)
+
     override fun toString(): String {
         return "TunnelInfo(index=$index, stack=$stack, clazz=$clazz, dispName='${dispName.string}')"
     }
@@ -27,7 +28,7 @@ class ClientTunnelInfo(
     index: Int,
     stack: ItemStack,
     clazz: Class<out P2PTunnelPart<*>>,
-    val icon: () -> ResourceLocation
+    val icon: () -> ResourceLocation,
 ) : TunnelInfo(index, stack, clazz) {
     override fun toString(): String {
         return "ClientTunnelInfo(icon=${icon()}) ${super.toString()}"

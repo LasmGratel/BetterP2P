@@ -133,7 +133,7 @@ class InfoList(initList: Collection<InfoWrapper>, private val search: KProperty0
     enum class GroupSelection {
         NONE,
         SOME,
-        ALL
+        ALL,
     }
 
     fun selectionOf(group: NetworkGroup): GroupSelection {
@@ -205,7 +205,7 @@ class InfoList(initList: Collection<InfoWrapper>, private val search: KProperty0
             { it.loc.pos.x },
             { it.loc.pos.y },
             { it.loc.pos.z },
-            { it.loc.facing.ordinal }
+            { it.loc.facing.ordinal },
         )
 
     /** Regroups, applies the search and rebuilds the lines. */

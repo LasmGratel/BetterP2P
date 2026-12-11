@@ -20,7 +20,7 @@ open class IconButton(var texX: Int, var texY: Int, onPress: OnPress) :
         guiGraphics: GuiGraphics,
         mouseX: Int,
         mouseY: Int,
-        partial: Float
+        partial: Float,
     ) {
         RenderSystem.enableBlend()
         RenderSystem.enableDepthTest()
@@ -35,7 +35,7 @@ open class IconButton(var texX: Int, var texY: Int, onPress: OnPress) :
             u0 = texX / GUI_WIDTH.toFloat(),
             v0 = texY / GUI_TEX_HEIGHT.toFloat(),
             u1 = (texX + width) / GUI_WIDTH.toFloat(),
-            v1 = (texY + height) / GUI_TEX_HEIGHT.toFloat()
+            v1 = (texY + height) / GUI_TEX_HEIGHT.toFloat(),
         )
     }
 
@@ -60,7 +60,7 @@ open class IconButton(var texX: Int, var texY: Int, onPress: OnPress) :
             u0 = (32.0f * k) / GUI_WIDTH,
             v0 = (232.0f) / GUI_TEX_HEIGHT,
             u1 = (32.0f * (k + 1)) / GUI_WIDTH,
-            v1 = (232.0f + height) / GUI_TEX_HEIGHT
+            v1 = (232.0f + height) / GUI_TEX_HEIGHT,
         )
     }
 

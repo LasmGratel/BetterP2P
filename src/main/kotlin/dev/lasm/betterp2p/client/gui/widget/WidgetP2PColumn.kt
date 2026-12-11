@@ -24,7 +24,7 @@ class WidgetP2PColumn(
     val infos: InfoList,
     x: Int,
     y: Int,
-    val scrollBar: WidgetScrollBar
+    val scrollBar: WidgetScrollBar,
 ) : AbstractWidget(x, y, ListConstants.WIDTH, 0, Component.empty()) {
 
     val lines: MutableList<WidgetP2PLine> = mutableListOf()
@@ -37,7 +37,7 @@ class WidgetP2PColumn(
                 0,
                 ListConstants.NAME_END - ListConstants.TEXT_X,
                 10,
-                Component.empty()
+                Component.empty(),
             ) {
             var group: NetworkGroup? = null
             var line: WidgetP2PLine? = null
@@ -143,7 +143,7 @@ class WidgetP2PColumn(
         if (others.isNotEmpty()) {
             val mode = if (output) BetterMemoryCardModes.OUTPUT else BetterMemoryCardModes.INPUT
             PacketDistributor.sendToServer(
-                C2SBindP2P(group.members.first().loc, others.map { it.loc }, mode)
+                C2SBindP2P(group.members.first().loc, others.map { it.loc }, mode),
             )
         }
         if (own.isNotEmpty()) {

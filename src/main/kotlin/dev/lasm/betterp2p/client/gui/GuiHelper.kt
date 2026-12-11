@@ -20,7 +20,7 @@ fun GuiGraphics.drawTexturedQuad(
     u0: Float,
     v0: Float,
     u1: Float,
-    v1: Float
+    v1: Float,
 ) {
     RenderSystem.setShader { GameRenderer.getPositionTexShader() }
     RenderSystem.setShaderTexture(0, texture)
@@ -54,7 +54,7 @@ fun drawBlockIcon(
     x: Int,
     y: Int,
     width: Int = 16,
-    height: Int = 16
+    height: Int = 16,
 ) {
     graphics.drawTexturedQuad(
         icon,
@@ -65,7 +65,7 @@ fun drawBlockIcon(
         u0 = 0.0f,
         v0 = 0.0f,
         u1 = 1.0f,
-        v1 = 1.0f
+        v1 = 1.0f,
     )
 
     graphics.drawTexturedQuad(
@@ -77,6 +77,6 @@ fun drawBlockIcon(
         u0 = 0.0f,
         v0 = 0.0f,
         u1 = 1.0f,
-        v1 = 1.0f
+        v1 = 1.0f,
     )
 }

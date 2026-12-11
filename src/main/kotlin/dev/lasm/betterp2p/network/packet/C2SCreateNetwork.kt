@@ -19,13 +19,13 @@ class C2SCreateNetwork(val targets: List<P2PLocation>) : IC2SMessage {
     companion object {
         val TYPE =
             CustomPacketPayload.Type<C2SCreateNetwork>(
-                ResourceLocation.fromNamespaceAndPath(BetterP2P.MOD_ID, "create_network")
+                ResourceLocation.fromNamespaceAndPath(BetterP2P.MOD_ID, "create_network"),
             )
         val STREAM_CODEC: StreamCodec<ByteBuf, C2SCreateNetwork> =
             StreamCodec.composite(
                 P2P_LOCATION_LIST_CODEC,
                 C2SCreateNetwork::targets,
-                ::C2SCreateNetwork
+                ::C2SCreateNetwork,
             )
     }
 }

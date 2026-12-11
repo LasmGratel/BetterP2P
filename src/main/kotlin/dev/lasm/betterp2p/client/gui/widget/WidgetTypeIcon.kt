@@ -12,7 +12,7 @@ class WidgetTypeIcon(
     x: Int,
     y: Int,
     tooltipLiteral: String,
-    val iconSupplier: () -> ResourceLocation
+    val iconSupplier: () -> ResourceLocation,
 ) : AbstractWidget(x, y, 18, 18, Component.empty()) {
     init {
         tooltip = Tooltip.create(Component.literal(tooltipLiteral))

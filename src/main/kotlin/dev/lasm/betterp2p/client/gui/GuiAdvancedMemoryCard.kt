@@ -116,38 +116,38 @@ class GuiAdvancedMemoryCard(val theMenu: AdvancedMemoryCardMenu) :
                 .append(
                     Component.literal(" - ")
                         .withStyle(ChatFormatting.GRAY)
-                        .append(Component.translatable("gui.advanced_memory_card.sortinfo2"))
+                        .append(Component.translatable("gui.advanced_memory_card.sortinfo2")),
                 ),
             Component.literal("@out")
                 .withStyle(ChatFormatting.GOLD)
                 .append(
                     Component.literal(" - ")
                         .withStyle(ChatFormatting.GRAY)
-                        .append(Component.translatable("gui.advanced_memory_card.sortinfo3"))
+                        .append(Component.translatable("gui.advanced_memory_card.sortinfo3")),
                 ),
             Component.literal("@b")
                 .withStyle(ChatFormatting.GREEN)
                 .append(
                     Component.literal(" - ")
                         .withStyle(ChatFormatting.GRAY)
-                        .append(Component.translatable("gui.advanced_memory_card.sortinfo4"))
+                        .append(Component.translatable("gui.advanced_memory_card.sortinfo4")),
                 ),
             Component.literal("@u")
                 .withStyle(ChatFormatting.RED)
                 .append(
                     Component.literal(" - ")
                         .withStyle(ChatFormatting.GRAY)
-                        .append(Component.translatable("gui.advanced_memory_card.sortinfo5"))
+                        .append(Component.translatable("gui.advanced_memory_card.sortinfo5")),
                 ),
             Component.literal("@type=<name1>[;<name2>;]...")
                 .withStyle(ChatFormatting.YELLOW)
                 .append(
                     Component.literal(" - ")
                         .withStyle(ChatFormatting.GRAY)
-                        .append(Component.translatable("gui.advanced_memory_card.sortinfo6"))
+                        .append(Component.translatable("gui.advanced_memory_card.sortinfo6")),
                 ),
             Component.translatable("gui.advanced_memory_card.sortinfo7")
-                .withStyle(ChatFormatting.GRAY)
+                .withStyle(ChatFormatting.GRAY),
         )
     }
 
@@ -204,7 +204,7 @@ class GuiAdvancedMemoryCard(val theMenu: AdvancedMemoryCardMenu) :
                 20,
                 Component.translatable("gui.advanced_memory_card.action.type"),
                 { openTypeSelector(it as ITypeReceiver, false) },
-                DEFAULT_NARRATION
+                DEFAULT_NARRATION,
             ),
             ITypeReceiver {
             override fun accept(type: ClientTunnelInfo?) {
@@ -294,7 +294,7 @@ class GuiAdvancedMemoryCard(val theMenu: AdvancedMemoryCardMenu) :
         resizeButton.messages =
             mutableListOf(
                 Component.translatable("gui.advanced_memory_card.resize"),
-                Component.translatable(scale.unlocalizedName)
+                Component.translatable(scale.unlocalizedName),
             )
 
         typeButton.setPosition(leftPos - 32, topPos + 34)
@@ -363,7 +363,7 @@ class GuiAdvancedMemoryCard(val theMenu: AdvancedMemoryCardMenu) :
                 GUI_WIDTH,
                 102 - 60,
                 288,
-                264
+                264,
             )
         }
         graphics.blit(
@@ -376,7 +376,7 @@ class GuiAdvancedMemoryCard(val theMenu: AdvancedMemoryCardMenu) :
             GUI_WIDTH,
             98,
             288,
-            264
+            264,
         )
         // The texture has separators every two lines; the list draws its own
         graphics.fill(
@@ -384,7 +384,7 @@ class GuiAdvancedMemoryCard(val theMenu: AdvancedMemoryCardMenu) :
             topPos + tableY,
             leftPos + tableX + ListConstants.WIDTH + 1,
             topPos + tableY + numLines * ListConstants.LINE_PITCH - 1,
-            LIST_BACKGROUND
+            LIST_BACKGROUND,
         )
     }
 
@@ -392,7 +392,7 @@ class GuiAdvancedMemoryCard(val theMenu: AdvancedMemoryCardMenu) :
         mouseX: Double,
         mouseY: Double,
         scrollX: Double,
-        scrollY: Double
+        scrollY: Double,
     ): Boolean {
         return scrollBar.mouseScrolled(mouseX, mouseY, scrollX, scrollY) ||
             super<Screen>.mouseScrolled(mouseX, mouseY, scrollX, scrollY)
@@ -410,7 +410,7 @@ class GuiAdvancedMemoryCard(val theMenu: AdvancedMemoryCardMenu) :
             leftPos + tableX,
             topPos + 6,
             0x404040,
-            false
+            false,
         )
         renderFooterStatus(graphics)
         if (infos.lines.isEmpty()) {
@@ -419,7 +419,7 @@ class GuiAdvancedMemoryCard(val theMenu: AdvancedMemoryCardMenu) :
                 Component.translatable("gui.advanced_memory_card.empty"),
                 leftPos + tableX + ListConstants.WIDTH / 2,
                 topPos + tableY + 20,
-                0x808080
+                0x808080,
             )
         }
     }
@@ -455,9 +455,9 @@ class GuiAdvancedMemoryCard(val theMenu: AdvancedMemoryCardMenu) :
                         .append(
                             Component.translatable(
                                     "gui.advanced_memory_card.selection.hidden",
-                                    hidden
+                                    hidden,
                                 )
-                                .withStyle(ChatFormatting.DARK_GRAY)
+                                .withStyle(ChatFormatting.DARK_GRAY),
                         )
                 }
                 line
@@ -475,9 +475,9 @@ class GuiAdvancedMemoryCard(val theMenu: AdvancedMemoryCardMenu) :
                     infos.focusedInfo?.frequency ?: 0,
                     memoryInfo.mode,
                     scale,
-                    type?.index ?: TUNNEL_ANY
-                )
-            )
+                    type?.index ?: TUNNEL_ANY,
+                ),
+            ),
         )
     }
 
@@ -550,13 +550,13 @@ class GuiAdvancedMemoryCard(val theMenu: AdvancedMemoryCardMenu) :
             mergeButton,
             "gui.advanced_memory_card.action.merge.desc",
             selectedNetworks().size >= 2,
-            "gui.advanced_memory_card.action.merge.none"
+            "gui.advanced_memory_card.action.merge.none",
         )
         tooltip(
             unbindButton,
             "gui.advanced_memory_card.action.unbind.desc",
             selected.any { it.bound },
-            none
+            none,
         )
         tooltip(typeActionButton, "gui.advanced_memory_card.action.type.desc", any, none)
         tooltip(clearButton, "gui.advanced_memory_card.action.clear.desc", any)
@@ -583,8 +583,8 @@ class GuiAdvancedMemoryCard(val theMenu: AdvancedMemoryCardMenu) :
             C2SBindP2P(
                 target.members.first().loc,
                 others.map { it.loc },
-                BetterMemoryCardModes.MERGE
-            )
+                BetterMemoryCardModes.MERGE,
+            ),
         )
         afterAction()
     }
@@ -655,7 +655,7 @@ class GuiAdvancedMemoryCard(val theMenu: AdvancedMemoryCardMenu) :
         for (i in lines.indices) {
             if (i == 0) {
                 formattedLines.add(
-                    lines[i].copy().withStyle { s: Style -> s.withColor(ChatFormatting.WHITE) }
+                    lines[i].copy().withStyle { s: Style -> s.withColor(ChatFormatting.WHITE) },
                 )
             } else {
                 formattedLines.add(
@@ -665,7 +665,7 @@ class GuiAdvancedMemoryCard(val theMenu: AdvancedMemoryCardMenu) :
                         } else {
                             return@withStyle s.withColor(ChatFormatting.GRAY)
                         }
-                    }
+                    },
                 )
             }
         }
@@ -691,7 +691,7 @@ class GuiAdvancedMemoryCard(val theMenu: AdvancedMemoryCardMenu) :
                     .networkOf(focused)
                     .filter { it != focused && nearby(it) }
                     .map { it.loc.pos to it.loc.facing }
-                    .take(200)
+                    .take(200),
             )
         }
         ClientCache.selectedPositions.clear()
@@ -699,7 +699,7 @@ class GuiAdvancedMemoryCard(val theMenu: AdvancedMemoryCardMenu) :
             infos.selectedInfos
                 .filter { it != focused && nearby(it) }
                 .map { it.loc.pos to it.loc.facing }
-                .take(200)
+                .take(200),
         )
     }
 
@@ -715,7 +715,7 @@ class GuiAdvancedMemoryCard(val theMenu: AdvancedMemoryCardMenu) :
         // Keep it on screen
         typeSelector.setPosition(
             typeSelector.x.coerceIn(0, (width - typeSelector.width).coerceAtLeast(0)),
-            typeSelector.y.coerceIn(0, (height - typeSelector.height).coerceAtLeast(0))
+            typeSelector.y.coerceIn(0, (height - typeSelector.height).coerceAtLeast(0)),
         )
         typeSelector.useAny = useAny
         typeSelector.visible = true

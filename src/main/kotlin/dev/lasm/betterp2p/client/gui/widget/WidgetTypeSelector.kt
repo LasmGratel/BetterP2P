@@ -19,14 +19,14 @@ class WidgetTypeSelector(
     x: Int,
     y: Int,
     val gui: GuiAdvancedMemoryCard,
-    val p2pTypes: List<ClientTunnelInfo>
+    val p2pTypes: List<ClientTunnelInfo>,
 ) :
     AbstractWidget(
         x,
         y,
         min(ICONS_PER_ROW, p2pTypes.size) * 18 + 8,
         (p2pTypes.size + ICONS_PER_ROW - 1) * 18 / ICONS_PER_ROW + 8,
-        Component.empty()
+        Component.empty(),
     ) {
     var hoveredIdx: Int = 0
     var useAny = false
@@ -54,7 +54,7 @@ class WidgetTypeSelector(
         graphics: GuiGraphics,
         mouseX: Int,
         mouseY: Int,
-        partialFloat: Float
+        partialFloat: Float,
     ) {
         // Background
         graphics.fill(x, y, x + width, y + height, 0xAA000000.toInt())
@@ -90,7 +90,7 @@ class WidgetTypeSelector(
                 graphics,
                 ResourceLocation.withDefaultNamespace("textures/block/coal_block.png"),
                 x = iconPosX + 1,
-                y = iconPosY + 1
+                y = iconPosY + 1,
             )
             graphics.drawString(
                 Minecraft.getInstance().font,
@@ -98,7 +98,7 @@ class WidgetTypeSelector(
                 iconPosX + 6,
                 iconPosY + 6,
                 0xFFFF0000.toInt(),
-                false
+                false,
             )
         }
         if (hoveredIdx != -1) {

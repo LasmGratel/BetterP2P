@@ -53,7 +53,7 @@ object P2PNetworkGameTests {
             // Tunnels only report outputs while online, so power the ad-hoc network
             level.setBlockAndUpdate(
                 helper.absolutePos(BlockPos(0, 2, 2)),
-                AEBlocks.CREATIVE_ENERGY_CELL.block().defaultBlockState()
+                AEBlocks.CREATIVE_ENERGY_CELL.block().defaultBlockState(),
             )
             for (i in 0 until buses) {
                 val pos = helper.absolutePos(BlockPos(1 + i, 2, 2))
@@ -62,7 +62,7 @@ object P2PNetworkGameTests {
                     pos,
                     null,
                     player,
-                    AEParts.GLASS_CABLE.item(AEColor.TRANSPARENT)
+                    AEParts.GLASS_CABLE.item(AEColor.TRANSPARENT),
                 )
                 for (side in SIDES) {
                     if (placed.size == count) break
@@ -95,8 +95,7 @@ object P2PNetworkGameTests {
             val any =
                 locs.firstNotNullOfOrNull {
                     PartHelper.getPart(helper.level, it.pos, it.facing) as? P2PTunnelPart<*>
-                }
-                    ?: throw GameTestAssertException("No P2P left")
+                } ?: throw GameTestAssertException("No P2P left")
             return P2PService.get(any.mainNode.grid!!)
         }
 
@@ -117,19 +116,19 @@ object P2PNetworkGameTests {
             val members = locs.indices.filter { p2p(it).frequency == freq }.toSet()
             helper.assertTrue(
                 members == (inputs + outputs).toSet(),
-                "Network members are $members, expected ${inputs + outputs}"
+                "Network members are $members, expected ${inputs + outputs}",
             )
             val registered = service().getInput(freq)
             helper.assertTrue(
                 registered != null && inputs.any { p2p(it) === registered },
-                "No input of the network is registered with the P2P service"
+                "No input of the network is registered with the P2P service",
             )
             val expectedOutputs = outputs.map { locs[it] }.toSet()
             for (i in inputs) {
                 val fed = p2p(i).outputs.map { it.toLoc() }.toSet()
                 helper.assertTrue(
                     fed == expectedOutputs,
-                    "Input $i feeds ${fed.size} outputs, expected ${expectedOutputs.size}"
+                    "Input $i feeds ${fed.size} outputs, expected ${expectedOutputs.size}",
                 )
             }
             for (o in outputs) {
@@ -155,14 +154,14 @@ object P2PNetworkGameTests {
             val cache = s.cache()
             helper.assertTrue(
                 cache.bind(s.locs[0], s.locs(1, 2, 3), BetterMemoryCardModes.OUTPUT) == 3,
-                "Expected 3 outputs to be bound"
+                "Expected 3 outputs to be bound",
             )
             s.assertNetwork(inputs = listOf(0), outputs = listOf(1, 2, 3))
 
             // Adding inputs must not disconnect the existing input or outputs
             helper.assertTrue(
                 cache.bind(s.locs[0], s.locs(4, 5), BetterMemoryCardModes.INPUT) == 2,
-                "Expected 2 inputs to be bound"
+                "Expected 2 inputs to be bound",
             )
             s.assertNetwork(inputs = listOf(0, 4, 5), outputs = listOf(1, 2, 3))
 
@@ -220,7 +219,7 @@ object P2PNetworkGameTests {
             s.assertNetwork(inputs = listOf(0, 3), outputs = listOf(1, 2, 4, 5))
             helper.assertTrue(
                 s.locs.indices.none { s.p2p(it).frequency == oldFreq },
-                "Old network still has members"
+                "Old network still has members",
             )
         }
 
@@ -236,7 +235,7 @@ object P2PNetworkGameTests {
             for (i in 0..3) {
                 helper.assertTrue(
                     s.p2p(i).customName?.string == "Furnace Array",
-                    "P2P $i was not renamed"
+                    "P2P $i was not renamed",
                 )
             }
             helper.assertTrue(s.p2p(4).customName == null, "Unrelated P2P was renamed")
@@ -245,7 +244,7 @@ object P2PNetworkGameTests {
             cache.bind(s.locs[1], s.locs(4), BetterMemoryCardModes.OUTPUT)
             helper.assertTrue(
                 s.p2p(4).customName?.string == "Furnace Array",
-                "New member did not take the network name"
+                "New member did not take the network name",
             )
 
             // An empty name clears the whole network
@@ -281,7 +280,7 @@ object P2PNetworkGameTests {
                     helper.assertTrue(s.p2p(i) is FluidP2PTunnelPart, "P2P $i was not converted")
                     helper.assertTrue(
                         s.p2p(i).customName?.string == "Tank Line",
-                        "P2P $i lost its name"
+                        "P2P $i lost its name",
                     )
                 }
                 helper.assertTrue(s.p2p(4) is ItemP2PTunnelPart, "Unrelated P2P was converted")
@@ -334,11 +333,11 @@ object P2PNetworkGameTests {
             val victim = listOf(0, 2, 3).first { s.p2p(it) !== registered }
             val victimLoc = s.locs[victim]
             PartHelper.getPartHost(helper.level, victimLoc.pos)!!.removePartFromSide(
-                victimLoc.facing
+                victimLoc.facing,
             )
             helper.assertTrue(
                 s.service().getInput(freq) == null,
-                "AE2 kept the registration, this test no longer reproduces the issue"
+                "AE2 kept the registration, this test no longer reproduces the issue",
             )
 
             cache.retrieveP2PList()
@@ -346,7 +345,7 @@ object P2PNetworkGameTests {
             val registeredAgain = s.service().getInput(freq)
             helper.assertTrue(
                 registeredAgain != null && remaining.any { s.p2p(it) === registeredAgain },
-                "Registration was not repaired"
+                "Registration was not repaired",
             )
             for (i in remaining) {
                 helper.assertTrue(s.p2p(i).outputs.size == 1, "Input $i does not feed the output")

@@ -8,7 +8,7 @@ package dev.lasm.betterp2p.client.gui
  * - By bound/unbound: Using `@b` or `@u` filters by input/output respectively.
  * - By type: Using `@types=<type1>;<type2>;...` filters by type.
  * - By name: Use the name If someone comes and says "sort by freq pls" then we can add it at that
- * time
+ *   time
  */
 class InfoFilter {
 
@@ -81,7 +81,7 @@ enum class Filter(val pattern: Regex, val filter: (InfoWrapper, List<String>?) -
                 }
             }
             false
-        }
+        },
     ),
     NAME(
         "\"?.+\"?".toRegex(),
@@ -95,8 +95,8 @@ enum class Filter(val pattern: Regex, val filter: (InfoWrapper, List<String>?) -
                 }
             }
             false
-        }
-    )
+        },
+    ),
 }
 
 // I spent 10 minutes on this until I gave up... regex wtf

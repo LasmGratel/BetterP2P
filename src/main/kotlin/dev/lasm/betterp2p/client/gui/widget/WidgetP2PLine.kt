@@ -92,7 +92,7 @@ class WidgetP2PLine(private val index: Int, val col: WidgetP2PColumn, x: Int, y:
     private enum class Zone {
         NONE,
         ICON,
-        NAME
+        NAME,
     }
 
     val addInputButton: Button =
@@ -130,7 +130,7 @@ class WidgetP2PLine(private val index: Int, val col: WidgetP2PColumn, x: Int, y:
                     .append("\n")
                     .append(
                         Component.translatable("gui.advanced_memory_card.add.info")
-                            .withStyle(ChatFormatting.GRAY)
+                            .withStyle(ChatFormatting.GRAY),
                     )
             } else {
                 Component.translatable("gui.advanced_memory_card.add.none")
@@ -156,7 +156,7 @@ class WidgetP2PLine(private val index: Int, val col: WidgetP2PColumn, x: Int, y:
             mouseX,
             mouseY,
             ListConstants.TEXT_X - 2,
-            ListConstants.TEXT_X + nameWidth.coerceAtLeast(30) + 2
+            ListConstants.TEXT_X + nameWidth.coerceAtLeast(30) + 2,
         ) && mouseY < y + 11
     }
 
@@ -180,7 +180,7 @@ class WidgetP2PLine(private val index: Int, val col: WidgetP2PColumn, x: Int, y:
         graphics: GuiGraphics,
         group: NetworkGroup,
         mouseX: Double,
-        mouseY: Double
+        mouseY: Double,
     ) {
         if (index > 0) {
             graphics.fill(x, y - 1, x + width, y, ListConstants.SEPARATOR_COLOR)
@@ -199,7 +199,7 @@ class WidgetP2PLine(private val index: Int, val col: WidgetP2PColumn, x: Int, y:
             x + 3,
             y + 6,
             ListConstants.TEXT_COLOR,
-            false
+            false,
         )
         drawCheckbox(graphics, infos.selectionOf(group), isOverCheckbox(mouseX, mouseY))
 
@@ -217,7 +217,7 @@ class WidgetP2PLine(private val index: Int, val col: WidgetP2PColumn, x: Int, y:
                 y + 1,
                 x + ListConstants.NAME_END + 2,
                 y + 11,
-                0xFF404040.toInt()
+                0xFF404040.toInt(),
             )
         } else {
             val overName = isHovered && isOverName(mouseX, mouseY, group)
@@ -229,7 +229,7 @@ class WidgetP2PLine(private val index: Int, val col: WidgetP2PColumn, x: Int, y:
                     y + 1,
                     textX + font.width(title).coerceAtLeast(30) + 2,
                     y + 11,
-                    0x30000000
+                    0x30000000,
                 )
             }
             graphics.drawString(font, title, textX, y + 2, ListConstants.TEXT_COLOR, false)
@@ -241,16 +241,16 @@ class WidgetP2PLine(private val index: Int, val col: WidgetP2PColumn, x: Int, y:
                 Component.translatable(
                         "gui.advanced_memory_card.network",
                         group.inputs,
-                        group.outputs
+                        group.outputs,
                     )
                     .withColor(
                         if (group.error) ListConstants.WARNING_COLOR
-                        else ListConstants.SUBTEXT_COLOR
+                        else ListConstants.SUBTEXT_COLOR,
                     )
             } else {
                 Component.translatable(
                     "gui.advanced_memory_card.group.unbound.count",
-                    group.members.size
+                    group.members.size,
                 )
             }
         for (warning in groupWarnings(group)) {
@@ -264,7 +264,7 @@ class WidgetP2PLine(private val index: Int, val col: WidgetP2PColumn, x: Int, y:
             textX,
             y + 11,
             ListConstants.SUBTEXT_COLOR,
-            false
+            false,
         )
     }
 
@@ -273,7 +273,7 @@ class WidgetP2PLine(private val index: Int, val col: WidgetP2PColumn, x: Int, y:
         group: NetworkGroup,
         info: InfoWrapper,
         mouseX: Double,
-        mouseY: Double
+        mouseY: Double,
     ) {
         val selected = infos.isSelected(info)
         when {
@@ -291,13 +291,13 @@ class WidgetP2PLine(private val index: Int, val col: WidgetP2PColumn, x: Int, y:
             if (index > 0) y - 1 else y,
             x + 7,
             y + height,
-            ListConstants.SEPARATOR_COLOR
+            ListConstants.SEPARATOR_COLOR,
         )
 
         drawCheckbox(
             graphics,
             if (selected) InfoList.GroupSelection.ALL else InfoList.GroupSelection.NONE,
-            isHovered && isOverCheckbox(mouseX, mouseY)
+            isHovered && isOverCheckbox(mouseX, mouseY),
         )
 
         graphics.setColor(1.0f, 1.0f, 1.0f, 1.0f)
@@ -342,7 +342,7 @@ class WidgetP2PLine(private val index: Int, val col: WidgetP2PColumn, x: Int, y:
         if (!info.hasChannel) {
             second.add(
                 Component.translatable("gui.advanced_memory_card.p2p_status.offline")
-                    .withColor(ListConstants.WARNING_COLOR)
+                    .withColor(ListConstants.WARNING_COLOR),
             )
         }
 
@@ -363,7 +363,7 @@ class WidgetP2PLine(private val index: Int, val col: WidgetP2PColumn, x: Int, y:
             textX,
             firstY,
             ListConstants.TEXT_COLOR,
-            false
+            false,
         )
         if (second.isNotEmpty()) {
             val text = Component.empty()
@@ -377,7 +377,7 @@ class WidgetP2PLine(private val index: Int, val col: WidgetP2PColumn, x: Int, y:
                 textX,
                 y + 11,
                 ListConstants.SUBTEXT_COLOR,
-                false
+                false,
             )
         }
     }
@@ -385,7 +385,7 @@ class WidgetP2PLine(private val index: Int, val col: WidgetP2PColumn, x: Int, y:
     private fun drawCheckbox(
         graphics: GuiGraphics,
         state: InfoList.GroupSelection,
-        hovered: Boolean
+        hovered: Boolean,
     ) {
         val cx = x + ListConstants.CHECKBOX_X
         val cy = y + ListConstants.CHECKBOX_Y
@@ -395,7 +395,7 @@ class WidgetP2PLine(private val index: Int, val col: WidgetP2PColumn, x: Int, y:
             cy,
             cx + size,
             cy + size,
-            if (hovered) 0xFFFFFFFF.toInt() else 0xFF373737.toInt()
+            if (hovered) 0xFFFFFFFF.toInt() else 0xFF373737.toInt(),
         )
         graphics.fill(cx + 1, cy + 1, cx + size - 1, cy + size - 1, 0xFF8B8B8B.toInt())
         when (state) {
@@ -405,7 +405,7 @@ class WidgetP2PLine(private val index: Int, val col: WidgetP2PColumn, x: Int, y:
                     cy + 2,
                     cx + size - 2,
                     cy + size - 2,
-                    ListConstants.SELECTION_COLOR
+                    ListConstants.SELECTION_COLOR,
                 )
             InfoList.GroupSelection.SOME ->
                 graphics.fill(cx + 2, cy + 4, cx + size - 2, cy + 5, ListConstants.SELECTION_COLOR)
@@ -422,7 +422,7 @@ class WidgetP2PLine(private val index: Int, val col: WidgetP2PColumn, x: Int, y:
                 result.append(Component.literal(part).withStyle(style))
                 java.util.Optional.empty<Unit>()
             },
-            net.minecraft.network.chat.Style.EMPTY
+            net.minecraft.network.chat.Style.EMPTY,
         )
         return result.append("…")
     }
@@ -562,7 +562,7 @@ class WidgetP2PLine(private val index: Int, val col: WidgetP2PColumn, x: Int, y:
             else ->
                 Component.translatable(
                     "gui.advanced_memory_card.group.unnamed",
-                    formatFrequency(group.frequency)
+                    formatFrequency(group.frequency),
                 )
         }
 
@@ -571,19 +571,19 @@ class WidgetP2PLine(private val index: Int, val col: WidgetP2PColumn, x: Int, y:
         if (group.bound && group.inputs == 0) {
             warnings.add(
                 Component.translatable("gui.advanced_memory_card.group.no_input")
-                    .withColor(ListConstants.WARNING_COLOR)
+                    .withColor(ListConstants.WARNING_COLOR),
             )
         }
         if (group.bound && group.outputs == 0) {
             warnings.add(
                 Component.translatable("gui.advanced_memory_card.group.no_output")
-                    .withColor(ListConstants.WARNING_COLOR)
+                    .withColor(ListConstants.WARNING_COLOR),
             )
         }
         if (group.offline > 0) {
             warnings.add(
                 Component.translatable("gui.advanced_memory_card.group.offline", group.offline)
-                    .withColor(ListConstants.WARNING_COLOR)
+                    .withColor(ListConstants.WARNING_COLOR),
             )
         }
         return warnings
@@ -597,21 +597,21 @@ class WidgetP2PLine(private val index: Int, val col: WidgetP2PColumn, x: Int, y:
             lines.add(
                 Component.translatable(
                     "gui.advanced_memory_card.group.frequency",
-                    formatFrequency(group.frequency)
-                )
+                    formatFrequency(group.frequency),
+                ),
             )
             lines.add(
                 Component.translatable(
                     "gui.advanced_memory_card.network.detail",
                     group.inputs,
-                    group.outputs
-                )
+                    group.outputs,
+                ),
             )
         }
         lines.addAll(groupWarnings(group))
         lines.add(
             Component.translatable("gui.advanced_memory_card.group.hint")
-                .withStyle(ChatFormatting.DARK_GRAY)
+                .withStyle(ChatFormatting.DARK_GRAY),
         )
         return lines
     }
@@ -622,14 +622,14 @@ class WidgetP2PLine(private val index: Int, val col: WidgetP2PColumn, x: Int, y:
             lines.add(
                 Component.translatable(
                         if (info.output) "gui.advanced_memory_card.role.to_input"
-                        else "gui.advanced_memory_card.role.to_output"
+                        else "gui.advanced_memory_card.role.to_output",
                     )
-                    .withStyle(ChatFormatting.DARK_GRAY)
+                    .withStyle(ChatFormatting.DARK_GRAY),
             )
         }
         lines.add(
             Component.translatable("gui.advanced_memory_card.row.hint")
-                .withStyle(ChatFormatting.DARK_GRAY)
+                .withStyle(ChatFormatting.DARK_GRAY),
         )
         return lines
     }

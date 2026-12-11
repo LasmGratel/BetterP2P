@@ -24,7 +24,7 @@ object ItemAdvancedMemoryCard :
     override fun use(
         level: Level,
         player: Player,
-        interactionHand: InteractionHand
+        interactionHand: InteractionHand,
     ): InteractionResultHolder<ItemStack> {
         if (player.isCrouching) {
             // Shift + right click in the air forgets the selection, marks and highlights

@@ -32,7 +32,7 @@ object BetterP2PCodecs {
             P2PInfo::channels,
             ByteBufCodecs.INT,
             P2PInfo::type,
-            ::P2PInfo
+            ::P2PInfo,
         )
 
     fun <B, C, T1, T2, T3, T4, T5, T6, T7, T8, T9> composite(
@@ -54,7 +54,7 @@ object BetterP2PCodecs {
         getter8: Function<C, T8>,
         codec9: StreamCodec<in B, T9>,
         getter9: Function<C, T9>,
-        factory: Function9<T1, T2, T3, T4, T5, T6, T7, T8, T9, C>
+        factory: Function9<T1, T2, T3, T4, T5, T6, T7, T8, T9, C>,
     ): StreamCodec<B, C> {
         return object : StreamCodec<B, C> {
             override fun decode(buffer: B): C {

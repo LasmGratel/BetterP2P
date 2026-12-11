@@ -17,7 +17,7 @@ class C2SSetRole(val targets: List<P2PLocation>, val output: Boolean) : IC2SMess
     companion object {
         val TYPE =
             CustomPacketPayload.Type<C2SSetRole>(
-                ResourceLocation.fromNamespaceAndPath(BetterP2P.MOD_ID, "set_role")
+                ResourceLocation.fromNamespaceAndPath(BetterP2P.MOD_ID, "set_role"),
             )
         val STREAM_CODEC: StreamCodec<ByteBuf, C2SSetRole> =
             StreamCodec.composite(
@@ -25,7 +25,7 @@ class C2SSetRole(val targets: List<P2PLocation>, val output: Boolean) : IC2SMess
                 C2SSetRole::targets,
                 ByteBufCodecs.BOOL,
                 C2SSetRole::output,
-                ::C2SSetRole
+                ::C2SSetRole,
             )
     }
 }

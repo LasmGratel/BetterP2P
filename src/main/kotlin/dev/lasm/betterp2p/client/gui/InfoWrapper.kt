@@ -56,43 +56,43 @@ class InfoWrapper(info: P2PInfo) {
                             "gui.advanced_memory_card.pos",
                             loc.pos.x,
                             loc.pos.y,
-                            loc.pos.z
+                            loc.pos.z,
                         )
                         .withStyle(ChatFormatting.YELLOW),
                     Component.translatable("gui.advanced_memory_card.side", loc.facing.name)
                         .withStyle(ChatFormatting.YELLOW),
                     Component.translatable(
                             "gui.advanced_memory_card.dim",
-                            loc.dim.location().toString()
+                            loc.dim.location().toString(),
                         )
-                        .withStyle(ChatFormatting.YELLOW)
+                        .withStyle(ChatFormatting.YELLOW),
                 )
             if (!bound) {
                 lines.add(
                     Component.translatable("gui.advanced_memory_card.p2p_status.unbound")
-                        .withStyle(ChatFormatting.RED)
+                        .withStyle(ChatFormatting.RED),
                 )
             } else {
                 lines.add(
                     Component.translatable(
                             if (output) "gui.advanced_memory_card.p2p_status.output"
-                            else "gui.advanced_memory_card.p2p_status.input"
+                            else "gui.advanced_memory_card.p2p_status.input",
                         )
-                        .withStyle(ChatFormatting.GREEN)
+                        .withStyle(ChatFormatting.GREEN),
                 )
                 lines.add(
                     Component.translatable(
                             "gui.advanced_memory_card.network.detail",
                             networkInputs,
-                            networkOutputs
+                            networkOutputs,
                         )
-                        .withStyle(ChatFormatting.GRAY)
+                        .withStyle(ChatFormatting.GRAY),
                 )
             }
             if (!hasChannel) {
                 lines.add(
                     Component.translatable("gui.advanced_memory_card.p2p_status.offline")
-                        .withStyle(ChatFormatting.RED)
+                        .withStyle(ChatFormatting.RED),
                 )
             }
             return lines

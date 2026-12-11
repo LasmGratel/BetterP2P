@@ -14,18 +14,17 @@ import net.minecraft.world.level.Level
 data class P2PLocation(val pos: BlockPos, val facing: Direction, val dim: ResourceKey<Level>) {
 
     companion object {
-        val CODEC: Codec<P2PLocation> =
-            RecordCodecBuilder.create { instance ->
-                instance
-                    .group(
-                        BlockPos.CODEC.fieldOf("pos").forGetter(P2PLocation::pos),
-                        Direction.CODEC.fieldOf("facing").forGetter(P2PLocation::facing),
-                        ResourceKey.codec(Registries.DIMENSION)
-                            .fieldOf("dim")
-                            .forGetter(P2PLocation::dim)
-                    )
-                    .apply(instance, ::P2PLocation)
-            }
+        val CODEC: Codec<P2PLocation> = RecordCodecBuilder.create { instance ->
+            instance
+                .group(
+                    BlockPos.CODEC.fieldOf("pos").forGetter(P2PLocation::pos),
+                    Direction.CODEC.fieldOf("facing").forGetter(P2PLocation::facing),
+                    ResourceKey.codec(Registries.DIMENSION)
+                        .fieldOf("dim")
+                        .forGetter(P2PLocation::dim),
+                )
+                .apply(instance, ::P2PLocation)
+        }
         val STREAM_CODEC: StreamCodec<ByteBuf, P2PLocation> =
             StreamCodec.composite(
                 BlockPos.STREAM_CODEC,
@@ -34,7 +33,7 @@ data class P2PLocation(val pos: BlockPos, val facing: Direction, val dim: Resour
                 P2PLocation::facing,
                 ResourceKey.streamCodec(Registries.DIMENSION),
                 P2PLocation::dim,
-                ::P2PLocation
+                ::P2PLocation,
             )
     }
 

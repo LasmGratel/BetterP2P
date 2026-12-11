@@ -15,13 +15,14 @@ class C2SCloseGui : IC2SMessage {
     companion object {
         val TYPE =
             CustomPacketPayload.Type<C2SCloseGui>(
-                ResourceLocation.fromNamespaceAndPath(BetterP2P.MOD_ID, "close_gui")
+                ResourceLocation.fromNamespaceAndPath(BetterP2P.MOD_ID, "close_gui"),
             )
         private val EMPTY = C2SCloseGui()
         val STREAM_CODEC: StreamCodec<ByteBuf, C2SCloseGui> = StreamCodec.unit(EMPTY)
     }
 
     override fun equals(other: Any?): Boolean = other is C2SCloseGui
+
     override fun hashCode(): Int = 0
 }
 

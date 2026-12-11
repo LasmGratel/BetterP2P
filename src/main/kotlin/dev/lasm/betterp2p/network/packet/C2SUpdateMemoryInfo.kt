@@ -15,13 +15,13 @@ class C2SUpdateMemoryInfo(val info: MemoryInfo = MemoryInfo()) : IC2SMessage {
     companion object {
         val TYPE =
             CustomPacketPayload.Type<C2SUpdateMemoryInfo>(
-                ResourceLocation.fromNamespaceAndPath(BetterP2P.MOD_ID, "update_memory_info")
+                ResourceLocation.fromNamespaceAndPath(BetterP2P.MOD_ID, "update_memory_info"),
             )
         val STREAM_CODEC: StreamCodec<ByteBuf, C2SUpdateMemoryInfo> =
             StreamCodec.composite(
                 MemoryInfo.STREAM_CODEC,
                 C2SUpdateMemoryInfo::info,
-                ::C2SUpdateMemoryInfo
+                ::C2SUpdateMemoryInfo,
             )
     }
 }

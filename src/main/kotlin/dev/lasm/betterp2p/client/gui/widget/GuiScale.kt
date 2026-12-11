@@ -7,7 +7,7 @@ enum class GuiScale(val size: (Int) -> Int, val minHeight: Int, val unlocalizedN
     DYNAMIC(
         { availableHeight -> availableHeight / ListConstants.BLOCK_HEIGHT },
         0,
-        "gui.advanced_memory_card.gui_scale.dynamic"
+        "gui.advanced_memory_card.gui_scale.dynamic",
     );
 
     companion object {

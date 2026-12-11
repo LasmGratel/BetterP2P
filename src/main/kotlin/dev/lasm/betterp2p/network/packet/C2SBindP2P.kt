@@ -25,7 +25,7 @@ val P2P_LOCATION_LIST_CODEC: StreamCodec<ByteBuf, List<P2PLocation>> =
 class C2SBindP2P(
     val anchor: P2PLocation,
     val targets: List<P2PLocation>,
-    val mode: BetterMemoryCardModes
+    val mode: BetterMemoryCardModes,
 ) : IC2SMessage {
 
     override fun type(): CustomPacketPayload.Type<out CustomPacketPayload?> = TYPE
@@ -33,7 +33,7 @@ class C2SBindP2P(
     companion object {
         val TYPE =
             CustomPacketPayload.Type<C2SBindP2P>(
-                ResourceLocation.fromNamespaceAndPath(BetterP2P.MOD_ID, "bind_p2p")
+                ResourceLocation.fromNamespaceAndPath(BetterP2P.MOD_ID, "bind_p2p"),
             )
         val STREAM_CODEC: StreamCodec<ByteBuf, C2SBindP2P> =
             StreamCodec.composite(
@@ -43,10 +43,10 @@ class C2SBindP2P(
                 C2SBindP2P::targets,
                 ByteBufCodecs.VAR_INT.map(
                     BetterMemoryCardModes::fromOrdinal,
-                    BetterMemoryCardModes::ordinal
+                    BetterMemoryCardModes::ordinal,
                 ),
                 C2SBindP2P::mode,
-                ::C2SBindP2P
+                ::C2SBindP2P,
             )
     }
 }

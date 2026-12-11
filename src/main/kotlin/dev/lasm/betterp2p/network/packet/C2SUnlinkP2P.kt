@@ -16,7 +16,7 @@ class C2SUnlinkP2P(val targets: List<P2PLocation>) : IC2SMessage {
     companion object {
         val TYPE =
             CustomPacketPayload.Type<C2SUnlinkP2P>(
-                ResourceLocation.fromNamespaceAndPath(BetterP2P.MOD_ID, "unlink_p2p")
+                ResourceLocation.fromNamespaceAndPath(BetterP2P.MOD_ID, "unlink_p2p"),
             )
         val STREAM_CODEC: StreamCodec<ByteBuf, C2SUnlinkP2P> =
             StreamCodec.composite(P2P_LOCATION_LIST_CODEC, C2SUnlinkP2P::targets, ::C2SUnlinkP2P)

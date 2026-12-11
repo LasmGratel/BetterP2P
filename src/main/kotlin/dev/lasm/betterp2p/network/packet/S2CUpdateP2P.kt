@@ -20,19 +20,19 @@ class S2CUpdateP2P(val infos: List<P2PInfo> = emptyList(), val clear: Boolean = 
     companion object {
         val TYPE =
             CustomPacketPayload.Type<S2CUpdateP2P>(
-                ResourceLocation.fromNamespaceAndPath(BetterP2P.MOD_ID, "update_p2p")
+                ResourceLocation.fromNamespaceAndPath(BetterP2P.MOD_ID, "update_p2p"),
             )
         val STREAM_CODEC: StreamCodec<ByteBuf, S2CUpdateP2P> =
             StreamCodec.composite(
                 ByteBufCodecs.collection(
                     ::ArrayList,
                     BetterP2PCodecs.P2P_INFO_STREAM,
-                    Int.MAX_VALUE
+                    Int.MAX_VALUE,
                 ),
                 S2CUpdateP2P::infos,
                 ByteBufCodecs.BOOL,
                 S2CUpdateP2P::clear,
-                ::S2CUpdateP2P
+                ::S2CUpdateP2P,
             )
     }
 }

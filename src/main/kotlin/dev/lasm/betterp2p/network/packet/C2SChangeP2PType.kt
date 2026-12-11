@@ -19,7 +19,7 @@ class C2SChangeP2PType(val newType: Int = TUNNEL_ANY, val targets: List<P2PLocat
     companion object {
         val TYPE =
             CustomPacketPayload.Type<C2SChangeP2PType>(
-                ResourceLocation.fromNamespaceAndPath(BetterP2P.MOD_ID, "change_p2p_type")
+                ResourceLocation.fromNamespaceAndPath(BetterP2P.MOD_ID, "change_p2p_type"),
             )
         val STREAM_CODEC: StreamCodec<ByteBuf, C2SChangeP2PType> =
             StreamCodec.composite(
@@ -27,7 +27,7 @@ class C2SChangeP2PType(val newType: Int = TUNNEL_ANY, val targets: List<P2PLocat
                 C2SChangeP2PType::newType,
                 P2P_LOCATION_LIST_CODEC,
                 C2SChangeP2PType::targets,
-                ::C2SChangeP2PType
+                ::C2SChangeP2PType,
             )
     }
 }

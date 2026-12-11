@@ -18,7 +18,7 @@ class P2PInfo(
     val output: Boolean,
     val hasChannel: Boolean,
     val channels: Int,
-    val type: Int
+    val type: Int,
 ) {
     override fun hashCode(): Int {
         return hashP2P(pos, facing.ordinal, dim).hashCode()
@@ -45,5 +45,5 @@ fun P2PTunnelPart<*>.toInfo() =
         isOutput,
         hasChannel,
         (externalFacingNode as? GridNode)?.getUsedChannels() ?: -1,
-        getTypeIndex()
+        getTypeIndex(),
     )

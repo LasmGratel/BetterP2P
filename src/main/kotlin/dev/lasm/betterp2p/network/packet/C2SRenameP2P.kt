@@ -20,7 +20,7 @@ class C2SRenameP2P(val p2p: P2PLocation, val name: String) : IC2SMessage {
     companion object {
         val TYPE =
             CustomPacketPayload.Type<C2SRenameP2P>(
-                ResourceLocation.fromNamespaceAndPath(BetterP2P.MOD_ID, "rename_p2p")
+                ResourceLocation.fromNamespaceAndPath(BetterP2P.MOD_ID, "rename_p2p"),
             )
         val STREAM_CODEC: StreamCodec<ByteBuf, C2SRenameP2P> =
             StreamCodec.composite(
@@ -28,7 +28,7 @@ class C2SRenameP2P(val p2p: P2PLocation, val name: String) : IC2SMessage {
                 C2SRenameP2P::p2p,
                 ByteBufCodecs.stringUtf8(MAX_NAME_LENGTH * 4),
                 C2SRenameP2P::name,
-                ::C2SRenameP2P
+                ::C2SRenameP2P,
             )
     }
 }

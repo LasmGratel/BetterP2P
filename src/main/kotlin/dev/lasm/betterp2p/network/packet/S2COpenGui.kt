@@ -14,7 +14,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext
 
 class S2COpenGui(
     val infos: List<P2PInfo> = emptyList(),
-    val memoryInfo: MemoryInfo = MemoryInfo()
+    val memoryInfo: MemoryInfo = MemoryInfo(),
 ) : IS2CMessage {
 
     override fun type(): CustomPacketPayload.Type<out CustomPacketPayload?> = TYPE
@@ -22,19 +22,19 @@ class S2COpenGui(
     companion object {
         val TYPE =
             CustomPacketPayload.Type<S2COpenGui>(
-                ResourceLocation.fromNamespaceAndPath(BetterP2P.MOD_ID, "open_gui")
+                ResourceLocation.fromNamespaceAndPath(BetterP2P.MOD_ID, "open_gui"),
             )
         val STREAM_CODEC: StreamCodec<ByteBuf, S2COpenGui> =
             StreamCodec.composite(
                 ByteBufCodecs.collection(
                     ::ArrayList,
                     BetterP2PCodecs.P2P_INFO_STREAM,
-                    Int.MAX_VALUE
+                    Int.MAX_VALUE,
                 ),
                 S2COpenGui::infos,
                 MemoryInfo.STREAM_CODEC,
                 S2COpenGui::memoryInfo,
-                ::S2COpenGui
+                ::S2COpenGui,
             )
     }
 }
@@ -55,8 +55,8 @@ val ClientOpenGuiHandler: ((S2COpenGui, IPayloadContext) -> Unit) =
                             it.memoryInfo = message.memoryInfo
                             it.infos = message.infos
                             it.synced = true
-                        }
-                    )
+                        },
+                    ),
                 )
         }
     }

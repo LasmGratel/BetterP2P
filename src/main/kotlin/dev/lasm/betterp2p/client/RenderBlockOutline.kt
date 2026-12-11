@@ -41,7 +41,7 @@ object RenderBlockOutline {
                 .setOutputState(RenderStateShard.ITEM_ENTITY_TARGET)
                 .setWriteMaskState(RenderStateShard.COLOR_WRITE)
                 .setCullState(RenderStateShard.NO_CULL)
-                .createCompositeState(false)
+                .createCompositeState(false),
         )
 
     private fun p2pBoxes(side: Direction?): List<AABB> {
@@ -57,7 +57,7 @@ object RenderBlockOutline {
         player: Player?,
         poseStack: PoseStack,
         buffers: MultiBufferSource,
-        camera: Camera
+        camera: Camera,
     ) {
         val item = player?.mainHandItem
         if (item?.item !is ItemAdvancedMemoryCard) return
@@ -74,7 +74,7 @@ object RenderBlockOutline {
                 0x45,
                 0xDA,
                 0x75,
-                true
+                true,
             )
         }
         // Same network: 0x66CCFF
@@ -96,7 +96,7 @@ object RenderBlockOutline {
         red: Int,
         green: Int,
         blue: Int,
-        insideBlock: Boolean
+        insideBlock: Boolean,
     ) {
         val renderType = if (insideBlock) LINES_BEHIND_BLOCK else RenderType.lines()
         val buffer = buffers.getBuffer(renderType)
@@ -131,7 +131,7 @@ object RenderBlockOutline {
                         t.let {
                             s /= it
                             s
-                        }
+                        },
                     )
                 buffer
                     .addVertex(pose.pose(), (n + x).toFloat(), (o + y).toFloat(), (p + z).toFloat())

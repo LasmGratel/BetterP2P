@@ -61,7 +61,7 @@ class GridServerCache(private val grid: IGrid, val player: Player, var type: Int
     /** All tunnels in the same network as [p2p], including itself. */
     private fun networkOf(
         p2p: P2PTunnelPart<*>,
-        all: Map<P2PLocation, P2PTunnelPart<*>>
+        all: Map<P2PLocation, P2PTunnelPart<*>>,
     ): List<P2PTunnelPart<*>> {
         if (p2p.frequency == 0.toShort()) return listOf(p2p)
         val tunnelGrid = p2p.mainNode.grid
@@ -75,7 +75,7 @@ class GridServerCache(private val grid: IGrid, val player: Player, var type: Int
      * - [BetterMemoryCardModes.OUTPUT]: targets join as outputs.
      * - [BetterMemoryCardModes.INPUT]: targets join as inputs.
      * - [BetterMemoryCardModes.MERGE]: the whole network of each target joins, keeping roles. An
-     * unbound target joins as an output.
+     *   unbound target joins as an output.
      *
      * Existing members of the anchor's network are never disconnected. If the anchor is unbound it
      * gets a new frequency, as an output in INPUT mode, otherwise as an input. Targets are
@@ -86,7 +86,7 @@ class GridServerCache(private val grid: IGrid, val player: Player, var type: Int
     fun bind(
         anchorLoc: P2PLocation,
         targetLocs: Collection<P2PLocation>,
-        mode: BetterMemoryCardModes
+        mode: BetterMemoryCardModes,
     ): Int {
         if (!mode.isBinding) return 0
         val all = scan()
@@ -250,7 +250,7 @@ class GridServerCache(private val grid: IGrid, val player: Player, var type: Int
             if (affected.isNotEmpty()) {
                 player.displayClientMessage(
                     Component.translatable("gui.advanced_memory_card.error.same_type"),
-                    false
+                    false,
                 )
             }
             return false
@@ -269,7 +269,7 @@ class GridServerCache(private val grid: IGrid, val player: Player, var type: Int
      */
     private fun networkName(
         anchor: P2PTunnelPart<*>,
-        all: Map<P2PLocation, P2PTunnelPart<*>>
+        all: Map<P2PLocation, P2PTunnelPart<*>>,
     ): Component? =
         anchor.customName ?: networkOf(anchor, all).firstNotNullOfOrNull { it.customName }
 
@@ -343,7 +343,7 @@ class GridServerCache(private val grid: IGrid, val player: Player, var type: Int
             BetterP2P.logger.error(
                 "Attempt to assign a invalid type {} to tunnel {}, this shouldn't happen!",
                 newType,
-                tunnel.blockEntity
+                tunnel.blockEntity,
             )
             return null
         }
@@ -355,8 +355,7 @@ class GridServerCache(private val grid: IGrid, val player: Player, var type: Int
 
         val replaced =
             tunnel.host.replacePart(partItem, tunnel.side, player, InteractionHand.MAIN_HAND)
-                as? P2PTunnelPart<*>
-                ?: return null
+                as? P2PTunnelPart<*> ?: return null
         replaced.setCustomName(name)
         assign(replaced, frequency, output)
         Platform.notifyBlocksOfNeighbors(blockEntity.level, blockEntity.blockPos)
