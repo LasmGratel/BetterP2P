@@ -1,61 +1,38 @@
 package dev.lasm.betterp2p.network.packet
 
-import appeng.api.networking.IInWorldGridNodeHost
-import appeng.api.parts.IPartHost
-import appeng.parts.p2p.P2PTunnelPart
 import dev.architectury.networking.NetworkManager
 import dev.lasm.betterp2p.network.ModNetwork
 import dev.lasm.betterp2p.network.data.P2PLocation
 import dev.lasm.betterp2p.network.data.readP2PLocation
-import dev.lasm.betterp2p.network.data.toLoc
 import dev.lasm.betterp2p.network.data.writeP2PLocation
-import dev.lasm.betterp2p.util.p2p.setCustomName
 import java.util.function.Supplier
 import net.minecraft.network.FriendlyByteBuf
-import net.minecraft.network.chat.Component
 
+/** Maximum length of a P2P name. */
+const val MAX_NAME_LENGTH = 50
+
+/** Rename a P2P, along with every other P2P on its network. */
 class C2SRenameP2P(var p2p: P2PLocation? = null, var name: String = "") : IMessage {
 
     override fun fromBytes(buf: FriendlyByteBuf) {
         p2p = readP2PLocation(buf)
-        name = buf.readUtf()
+        name = buf.readUtf(MAX_NAME_LENGTH * 4)
     }
 
     override fun toBytes(buf: FriendlyByteBuf) {
         writeP2PLocation(buf, p2p!!)
-        buf.writeUtf(name)
+        buf.writeUtf(name, MAX_NAME_LENGTH * 4)
     }
 }
 
 val ServerRenameP2PTunnelHandler =
-    a@{ message: C2SRenameP2P, ctx: Supplier<NetworkManager.PacketContext> ->
-        if (message.p2p == null) {
-            return@a Unit
-        }
+    { message: C2SRenameP2P, ctx: Supplier<NetworkManager.PacketContext> ->
         val player = ctx.get().player
-
-        val world = player.server?.getLevel(message.p2p!!.dim) ?: return@a Unit
-        val te =
-            world.getChunkAt(message.p2p!!.pos).getBlockEntity(message.p2p!!.pos) ?: return@a Unit
-        val state = ModNetwork.playerState[player.uuid] ?: return@a Unit
-        val facing = message.p2p!!.facing
-
-        if (te is IInWorldGridNodeHost && te is IPartHost && te.getGridNode(facing) != null) {
-            val partTunnel = te.getPart(facing)
-
-            if (partTunnel is P2PTunnelPart<*>) {
-                partTunnel.setCustomName(Component.literal(message.name))
-                val input: P2PTunnelPart<*> =
-                    if (partTunnel.isOutput) {
-                        partTunnel.getInput()!!
-                    } else {
-                        partTunnel
-                    }
-                // Mark all dirty
-                input.outputs.forEach { state.gridCache.markDirty(it.toLoc(), it) }
-                state.gridCache.markDirty(input.toLoc(), input)
-
-                ModNetwork.requestP2PUpdate(player)
+        ctx.get().queue {
+            val loc = message.p2p ?: return@queue
+            val state = ModNetwork.playerState[player.uuid] ?: return@queue
+            if (state.gridCache.rename(loc, message.name.take(MAX_NAME_LENGTH))) {
+                ModNetwork.sendP2PList(player)
             }
         }
         Unit

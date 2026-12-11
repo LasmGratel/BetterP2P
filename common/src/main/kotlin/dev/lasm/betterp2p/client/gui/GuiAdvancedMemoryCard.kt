@@ -1,6 +1,5 @@
 package dev.lasm.betterp2p.client.gui
 
-import appeng.client.gui.Tooltip
 import appeng.client.gui.style.Blitter
 import appeng.client.gui.widgets.ITooltip
 import appeng.parts.p2p.FluidP2PTunnelPart
@@ -12,30 +11,36 @@ import dev.lasm.betterp2p.client.AdvancedMemoryCardMenu
 import dev.lasm.betterp2p.client.ClientCache
 import dev.lasm.betterp2p.client.gui.widget.*
 import dev.lasm.betterp2p.item.BetterMemoryCardModes
-import dev.lasm.betterp2p.item.MAX_TOOLTIP_LENGTH
 import dev.lasm.betterp2p.network.ModNetwork
 import dev.lasm.betterp2p.network.data.MemoryInfo
 import dev.lasm.betterp2p.network.data.P2PInfo
 import dev.lasm.betterp2p.network.data.P2PLocation
 import dev.lasm.betterp2p.network.data.TUNNEL_ANY
+import dev.lasm.betterp2p.network.packet.C2SBindP2P
 import dev.lasm.betterp2p.network.packet.C2SCloseGui
+import dev.lasm.betterp2p.network.packet.C2SCreateNetwork
 import dev.lasm.betterp2p.network.packet.C2SRefreshP2PList
+import dev.lasm.betterp2p.network.packet.C2STypeChange
+import dev.lasm.betterp2p.network.packet.C2SUnlinkP2P
 import dev.lasm.betterp2p.network.packet.C2SUpdateMemoryInfo
 import dev.lasm.betterp2p.util.p2p.ClientTunnelInfo
 import net.minecraft.ChatFormatting
+import net.minecraft.client.Minecraft
+import net.minecraft.client.gui.Font
 import net.minecraft.client.gui.GuiGraphics
 import net.minecraft.client.gui.components.Button
 import net.minecraft.client.gui.components.ComponentRenderUtils
 import net.minecraft.client.gui.components.EditBox
+import net.minecraft.client.gui.components.Tooltip
 import net.minecraft.client.gui.components.events.ContainerEventHandler
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.gui.screens.inventory.MenuAccess
 import net.minecraft.client.renderer.Rect2i
-import net.minecraft.client.resources.language.I18n
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.Style
 import net.minecraft.resources.ResourceLocation
 import net.minecraft.util.FormattedCharSequence
+import org.lwjgl.glfw.GLFW
 
 val TEXTURE = ResourceLocation(MOD_ID, "textures/gui/advanced_memory_card.png")
 const val GUI_WIDTH = 288
@@ -43,11 +48,26 @@ const val GUI_TEX_HEIGHT = 264
 
 val TEXTURE_BLITTER = Blitter.texture(TEXTURE, GUI_WIDTH, GUI_TEX_HEIGHT)
 
+/** Height of the frame around the list: header, footer and borders. */
+private const val FRAME_HEIGHT = 75
+
+/** Colour of the selection in text. */
+private const val SELECTION_TEXT_COLOR = 0x8A2BB8
+
+/** Background of the list, the colour of the list area of the texture. */
+private const val LIST_BACKGROUND = 0xFFDBDBDB.toInt()
+
 class GuiAdvancedMemoryCard(val theMenu: AdvancedMemoryCardMenu) :
     Screen(Component.empty()), MenuAccess<AdvancedMemoryCardMenu>, ContainerEventHandler {
     private var ySize: Int = 0
     private var leftPos: Int = 0
     private var topPos: Int = 0
+
+    /** Size of the list in blocks of the frame texture, each block holds two lines. */
+    private var numBlocks: Int = 0
+
+    private val numLines: Int
+        get() = numBlocks * 2
 
     private val tableX = 9
     private val tableY = 19
@@ -55,7 +75,16 @@ class GuiAdvancedMemoryCard(val theMenu: AdvancedMemoryCardMenu) :
     private var type: ClientTunnelInfo? =
         BetterP2P.proxy.getP2PFromIndex(menu.memoryInfo.type) as? ClientTunnelInfo
 
+    /** The type filter of the list, null for all types. */
+    val currentType: ClientTunnelInfo?
+        get() = type
+
     var memoryInfo = theMenu.memoryInfo
+        private set
+
+    /** Focus the P2P of [memoryInfo] on the next [init]: once per opening, not on resizes. */
+    private var focusPending = true
+
     var scale = memoryInfo.guiScale
 
     val resizeButton = IconButton(scale.ordinal * 32, 200, this::onResize)
@@ -64,7 +93,7 @@ class GuiAdvancedMemoryCard(val theMenu: AdvancedMemoryCardMenu) :
 
     val refreshButton = IconButton(160, 200, this::onRefresh)
 
-    private fun onRefresh(button: Button) {
+    fun onRefresh(_button: Button?) {
         ModNetwork.channel.sendToServer(C2SRefreshP2PList(type?.index ?: TUNNEL_ANY))
     }
 
@@ -74,33 +103,58 @@ class GuiAdvancedMemoryCard(val theMenu: AdvancedMemoryCardMenu) :
         button.commitType()
     }
 
-    private val searchText: String
-        get() = searchBar.value
-
-    private val infos = InfoList(menu.infos.map(::InfoWrapper), ::searchText, ::mode)
-
     private val typeSelector: WidgetTypeSelector
 
-    private var mode = menu.memoryInfo.mode
-
-    private val sortRules: List<String> by lazy {
+    private val sortRules: List<Component> by lazy {
         listOf(
-            "§b§n" + I18n.get("gui.advanced_memory_card.sortinfo1"),
-            "§9@in§7 - " + I18n.get("gui.advanced_memory_card.sortinfo2"),
-            "§6@out§7 - " + I18n.get("gui.advanced_memory_card.sortinfo3"),
-            "§a@b§7 - " + I18n.get("gui.advanced_memory_card.sortinfo4"),
-            "§c@u§7 - " + I18n.get("gui.advanced_memory_card.sortinfo5"),
-            "§e@type=<name1>[;<name2>;]...§7 - " + I18n.get("gui.advanced_memory_card.sortinfo6"),
-            "§7" + I18n.get("gui.advanced_memory_card.sortinfo7")
+            Component.translatable("gui.advanced_memory_card.sortinfo1")
+                .withStyle(Style.EMPTY.withColor(ChatFormatting.AQUA).withUnderlined(true)),
+            Component.literal("@in")
+                .withStyle(ChatFormatting.BLUE)
+                .append(
+                    Component.literal(" - ")
+                        .withStyle(ChatFormatting.GRAY)
+                        .append(Component.translatable("gui.advanced_memory_card.sortinfo2"))
+                ),
+            Component.literal("@out")
+                .withStyle(ChatFormatting.GOLD)
+                .append(
+                    Component.literal(" - ")
+                        .withStyle(ChatFormatting.GRAY)
+                        .append(Component.translatable("gui.advanced_memory_card.sortinfo3"))
+                ),
+            Component.literal("@b")
+                .withStyle(ChatFormatting.GREEN)
+                .append(
+                    Component.literal(" - ")
+                        .withStyle(ChatFormatting.GRAY)
+                        .append(Component.translatable("gui.advanced_memory_card.sortinfo4"))
+                ),
+            Component.literal("@u")
+                .withStyle(ChatFormatting.RED)
+                .append(
+                    Component.literal(" - ")
+                        .withStyle(ChatFormatting.GRAY)
+                        .append(Component.translatable("gui.advanced_memory_card.sortinfo5"))
+                ),
+            Component.literal("@type=<name1>[;<name2>;]...")
+                .withStyle(ChatFormatting.YELLOW)
+                .append(
+                    Component.literal(" - ")
+                        .withStyle(ChatFormatting.GRAY)
+                        .append(Component.translatable("gui.advanced_memory_card.sortinfo6"))
+                ),
+            Component.translatable("gui.advanced_memory_card.sortinfo7")
+                .withStyle(ChatFormatting.GRAY)
         )
     }
 
     val scrollBar = WidgetScrollBar(tableX, tableY)
 
     val searchBar: EditBox by lazy {
-        object : EditBox(font, 0, 0, 100, 10, Component.empty()), ITooltip {
+        object : EditBox(getFont(), 0, 0, 100, 10, Component.empty()), ITooltip {
             override fun getTooltipMessage(): MutableList<Component> {
-                return sortRules.asSequence().map { Component.literal(it) }.toMutableList()
+                return sortRules.toMutableList()
             }
 
             override fun getTooltipArea(): Rect2i {
@@ -112,12 +166,56 @@ class GuiAdvancedMemoryCard(val theMenu: AdvancedMemoryCardMenu) :
             }
         }
     }
-    val modeButton = IconButton((mode.ordinal + 3) * 32, 232, ::onChangeMode)
 
-    val col = WidgetP2PColumn(this, infos, 0, 0, ::selectedInfo, ::mode, scrollBar)
+    fun getFont(): Font = font ?: Minecraft.getInstance().font
 
-    private val selectedInfo: InfoWrapper?
-        get() = infos.selectedInfo
+    private val searchText: String
+        get() = searchBar.value
+
+    /** Declared after [searchBar]: it applies the search as soon as it is made. */
+    private val infos = InfoList(menu.infos.map(::InfoWrapper), ::searchText)
+
+    val col by lazy { WidgetP2PColumn(this, infos, 0, 0, scrollBar) }
+
+    // Actions on the selection, in the footer
+
+    private fun actionButton(key: String, width: Int, onPress: () -> Unit): Button =
+        Button.builder(Component.translatable(key)) { onPress() }.size(width, 20).build()
+
+    private val newNetworkButton =
+        actionButton("gui.advanced_memory_card.action.new", 70, ::createNetwork)
+    private val mergeButton = actionButton("gui.advanced_memory_card.action.merge", 46, ::merge)
+    private val unbindButton = actionButton("gui.advanced_memory_card.unbind", 48, ::unbind)
+    private val clearButton =
+        actionButton("gui.advanced_memory_card.action.clear", 36) {
+            infos.clearSelection()
+            onSelectionChanged()
+        }
+
+    /** Changes the type of the selected networks through the type selector. */
+    private val typeActionButton =
+        object :
+            Button(
+                0,
+                0,
+                44,
+                20,
+                Component.translatable("gui.advanced_memory_card.action.type"),
+                { openTypeSelector(it as ITypeReceiver, false) },
+                DEFAULT_NARRATION
+            ),
+            ITypeReceiver {
+            override fun accept(type: ClientTunnelInfo?) {
+                val targets = infos.selectedInfos.map { it.loc }
+                if (type != null && targets.isNotEmpty()) {
+                    ModNetwork.channel.sendToServer(C2STypeChange(type.index, targets))
+                }
+                afterTypeChange(type)
+            }
+        }
+
+    private val footerButtons: List<Button>
+        get() = listOf(newNetworkButton, mergeButton, unbindButton, typeActionButton, clearButton)
 
     init {
         val typeSelectorList = mutableListOf<ClientTunnelInfo>()
@@ -136,43 +234,7 @@ class GuiAdvancedMemoryCard(val theMenu: AdvancedMemoryCardMenu) :
             }
         }
         typeSelector = WidgetTypeSelector(0, 0, this, typeSelectorList)
-    }
-
-    private val modeDescriptions: List<List<String>> =
-        listOf(
-            fmtTooltips(
-                title = BetterMemoryCardModes.OUTPUT.unlocalizedName,
-                maxChars = MAX_TOOLTIP_LENGTH,
-                keys = BetterMemoryCardModes.OUTPUT.unlocalizedDesc
-            ),
-            fmtTooltips(
-                title = BetterMemoryCardModes.INPUT.unlocalizedName,
-                maxChars = MAX_TOOLTIP_LENGTH,
-                keys = BetterMemoryCardModes.INPUT.unlocalizedDesc
-            ),
-            fmtTooltips(
-                title = BetterMemoryCardModes.COPY.unlocalizedName,
-                maxChars = MAX_TOOLTIP_LENGTH,
-                keys = BetterMemoryCardModes.COPY.unlocalizedDesc
-            ),
-            fmtTooltips(
-                title = BetterMemoryCardModes.UNBIND.unlocalizedName,
-                maxChars = MAX_TOOLTIP_LENGTH,
-                keys = BetterMemoryCardModes.UNBIND.unlocalizedDesc
-            )
-        )
-
-    fun onChangeMode(button: Button) {
-        val button = button as IconButton
-        mode = mode.next()
-        button.texX = (mode.ordinal + 3) * 32
-        button.texY = 232
-        button.messages =
-            modeDescriptions[mode.ordinal]
-                .asSequence()
-                .map { Component.literal(it) }
-                .toMutableList()
-        syncMemoryInfo()
+        scrollBar.onScroll = { col.cancelRename() }
     }
 
     fun onResize(button: Button) {
@@ -186,16 +248,29 @@ class GuiAdvancedMemoryCard(val theMenu: AdvancedMemoryCardMenu) :
         repositionElements()
     }
 
-    override fun init() {
-        checkInfo()
+    private fun updateScrollRange() {
+        scrollBar.height = numBlocks * (ListConstants.BLOCK_HEIGHT + 1) - 8
+        scrollBar.setRange(0, (infos.lines.size - numLines).coerceAtLeast(0), 23)
+    }
 
+    /** Scrolls so that the line is visible, a bit below the top. */
+    private fun scrollTo(lineIndex: Int) {
+        if (lineIndex < 0) return
+        val scroll = scrollBar.currentScroll
+        if (lineIndex < scroll || lineIndex >= scroll + numLines) {
+            scrollBar.currentScroll =
+                (lineIndex - 2).coerceIn(scrollBar.minScroll, scrollBar.maxScroll)
+        }
+    }
+
+    override fun init() {
         val h = height.coerceAtLeast(256)
         if (scale.minHeight > h) {
             scale = GuiScale.DYNAMIC
         }
 
-        val numEntries = scale.size(height - 75)
-        this.ySize = (numEntries * P2PEntryConstants.HEIGHT) + 75 + (numEntries - 1)
+        numBlocks = scale.size(height - FRAME_HEIGHT).coerceAtLeast(2)
+        this.ySize = numBlocks * (ListConstants.BLOCK_HEIGHT + 1) - 1 + FRAME_HEIGHT
 
         this.leftPos = (this.width - GUI_WIDTH) / 2
         this.topPos = (this.height - ySize) / 2
@@ -203,17 +278,9 @@ class GuiAdvancedMemoryCard(val theMenu: AdvancedMemoryCardMenu) :
         searchBar.x = leftPos + 163
         searchBar.y = topPos + 5
         searchBar.setResponder {
+            col.cancelRename()
             infos.refresh()
-            col.entries.forEach { it.updateButtonVisibility() }
-            scrollBar.height = numEntries * P2PEntryConstants.HEIGHT + (numEntries - 1) - 7
-            scrollBar.setRange(
-                0,
-                infos.filtered.size.coerceIn(
-                    0,
-                    (infos.filtered.size - numEntries).coerceAtLeast(0)
-                ),
-                23
-            )
+            onListLayoutChanged()
         }
 
         scrollBar.x = leftPos + 268
@@ -222,69 +289,72 @@ class GuiAdvancedMemoryCard(val theMenu: AdvancedMemoryCardMenu) :
         resizeButton.x = leftPos - 32
         resizeButton.y = topPos + 2
         resizeButton.texX = scale.ordinal * 32
+        resizeButton.messages =
+            mutableListOf(
+                Component.translatable("gui.advanced_memory_card.resize"),
+                Component.translatable(scale.unlocalizedName)
+            )
 
-        modeButton.x = leftPos - 32
-        modeButton.y = topPos + 34
-        modeButton.texX = (mode.ordinal + 3) * 32
-        modeButton.messages =
-            modeDescriptions[mode.ordinal]
-                .asSequence()
-                .map { Component.literal(it) }
-                .toMutableList()
+        typeButton.setPosition(leftPos - 32, topPos + 34)
+        typeButton.sync()
 
-        typeButton.setPosition(leftPos - 32, topPos + 66)
+        refreshButton.setPosition(leftPos - 32, topPos + 66)
+        refreshButton.messages =
+            mutableListOf(Component.translatable("gui.advanced_memory_card.refresh"))
 
-        refreshButton.setPosition(leftPos - 32, topPos + 98)
-
-        col.resize(scale, h - 75)
         col.setPosition(leftPos + tableX, topPos + tableY)
+        col.resize(numLines)
 
-        infos.select(memoryInfo.selectedEntry)
-        infos.refresh()
+        // Footer, below the list
+        var buttonX = leftPos + tableX
+        val footerY = topPos + tableY + numBlocks * (ListConstants.BLOCK_HEIGHT + 1) + 15
+        for (button in footerButtons) {
+            button.setPosition(buttonX, footerY)
+            buttonX += button.width + 2
+        }
 
-        scrollBar.height = numEntries * P2PEntryConstants.HEIGHT + (numEntries - 1) - 7
-        scrollBar.setRange(
-            0,
-            infos.filtered.size.coerceIn(0, (infos.filtered.size - numEntries).coerceAtLeast(0)),
-            23
-        )
-
-        col.entries.forEach { it.updateButtonVisibility() }
+        if (focusPending) {
+            focusPending = false
+            val entry = memoryInfo.selectedEntry
+            infos.focus(entry)
+            // Opened by clicking a P2P: select it, ready to be added to a network
+            if (entry != null && theMenu.synced) infos.selectFocused()
+            infos.refresh()
+            updateScrollRange()
+            scrollTo(infos.revealFocused())
+        } else {
+            infos.refresh()
+        }
+        updateScrollRange()
 
         typeSelector.parent = typeButton
         typeSelector.visible = false
-
-        checkInfo()
-        refreshOverlay()
 
         col.visitWidgets(::addRenderableWidget)
         addRenderableWidget(refreshButton)
         addRenderableWidget(scrollBar)
         addRenderableWidget(typeButton)
         addRenderableWidget(resizeButton)
-        addRenderableWidget(modeButton)
         addRenderableWidget(searchBar)
+        footerButtons.forEach(::addRenderableWidget)
         addRenderableWidget(typeSelector)
+        onSelectionChanged()
     }
 
     override fun isPauseScreen(): Boolean {
         return false
     }
 
-    override fun afterMouseAction() {
-        super.afterMouseAction()
-    }
-
-    override fun renderBackground(graphics: GuiGraphics) {
-        super.renderBackground(graphics)
+    /** Panel texture, with a plain list area: the texture has separators the list draws itself. */
+    private fun renderPanel(graphics: GuiGraphics) {
         graphics.blit(TEXTURE, leftPos, topPos, 0, 0.0f, 0.0f, GUI_WIDTH, 60, 288, 264)
 
-        val p2pHeight = P2PEntryConstants.HEIGHT + 1
-        for (i in 0 until scale.size(ySize - 75) - 2) {
+        val blockHeight = ListConstants.BLOCK_HEIGHT + 1
+        for (i in 0 until numBlocks - 2) {
             graphics.blit(
                 TEXTURE,
                 leftPos,
-                topPos + 60 + p2pHeight * i,
+                topPos + 60 + blockHeight * i,
                 0,
                 0.0f,
                 60.0f,
@@ -306,6 +376,14 @@ class GuiAdvancedMemoryCard(val theMenu: AdvancedMemoryCardMenu) :
             288,
             264
         )
+        // The texture has separators every two lines; the list draws its own
+        graphics.fill(
+            leftPos + tableX,
+            topPos + tableY,
+            leftPos + tableX + ListConstants.WIDTH + 1,
+            topPos + tableY + numLines * ListConstants.LINE_PITCH - 1,
+            LIST_BACKGROUND
+        )
     }
 
     override fun mouseScrolled(mouseX: Double, mouseY: Double, delta: Double): Boolean {
@@ -313,17 +391,35 @@ class GuiAdvancedMemoryCard(val theMenu: AdvancedMemoryCardMenu) :
             super<Screen>.mouseScrolled(mouseX, mouseY, delta)
     }
 
-    override fun render(graphics: GuiGraphics, i: Int, j: Int, f: Float) {
-        this.renderBackground(graphics)
-
+    /**
+     * Darkened world, panel, then the texts of the panel. [render] calls this before drawing the
+     * widgets, so texts drawn here stay visible and below popups.
+     */
+    override fun renderBackground(graphics: GuiGraphics) {
+        super.renderBackground(graphics)
+        renderPanel(graphics)
         graphics.drawString(
             font,
-            I18n.get("item.betterp2p.advanced_memory_card"),
+            Component.translatable("item.betterp2p.advanced_memory_card"),
             leftPos + tableX,
             topPos + 6,
             0x404040,
             false
         )
+        renderFooterStatus(graphics)
+        if (infos.lines.isEmpty()) {
+            graphics.drawCenteredString(
+                font,
+                Component.translatable("gui.advanced_memory_card.empty"),
+                leftPos + tableX + ListConstants.WIDTH / 2,
+                topPos + tableY + 20,
+                0x808080
+            )
+        }
+    }
+
+    override fun render(graphics: GuiGraphics, i: Int, j: Int, f: Float) {
+        renderBackground(graphics)
 
         RenderSystem.disableDepthTest()
         RenderSystem.depthMask(false)
@@ -336,13 +432,44 @@ class GuiAdvancedMemoryCard(val theMenu: AdvancedMemoryCardMenu) :
         RenderSystem.enableDepthTest()
     }
 
+    /** Status line above the action buttons: size of the selection, or how to select. */
+    private fun renderFooterStatus(graphics: GuiGraphics) {
+        val y = topPos + tableY + numBlocks * (ListConstants.BLOCK_HEIGHT + 1) + 4
+        val selected = infos.selectedCount
+        val text =
+            if (selected == 0) {
+                Component.translatable("gui.advanced_memory_card.selection.hint")
+                    .withStyle(ChatFormatting.DARK_GRAY)
+            } else {
+                val hidden = infos.selectedInfos.count { it !in infos.filtered }
+                val line =
+                    Component.translatable("gui.advanced_memory_card.selection.count", selected)
+                        .withColor(SELECTION_TEXT_COLOR)
+                if (hidden > 0) {
+                    line
+                        .append(" ")
+                        .append(
+                            Component.translatable(
+                                    "gui.advanced_memory_card.selection.hidden",
+                                    hidden
+                                )
+                                .withStyle(ChatFormatting.DARK_GRAY)
+                        )
+                }
+                line
+            }
+        graphics.drawString(font, text, leftPos + tableX, y, 0x404040, false)
+    }
+
     private fun syncMemoryInfo() {
+        // The screen opened by the vanilla menu packet has no data until S2COpenGui arrives
+        if (!theMenu.synced) return
         ModNetwork.channel.sendToServer(
             C2SUpdateMemoryInfo(
                 MemoryInfo(
-                    infos.selectedEntry,
-                    selectedInfo?.frequency ?: 0,
-                    mode,
+                    infos.focusedEntry,
+                    infos.focusedInfo?.frequency ?: 0,
+                    memoryInfo.mode,
                     scale,
                     type?.index ?: TUNNEL_ANY
                 )
@@ -350,32 +477,123 @@ class GuiAdvancedMemoryCard(val theMenu: AdvancedMemoryCardMenu) :
         )
     }
 
-    private fun checkInfo() {
-
-        infos.filtered.forEach {
-            it.error =
-                it.frequency != 0.toShort() &&
-                    if (it.output) {
-                        col.findInput(it.frequency) == null
-                    } else {
-                        col.findOutput(it.frequency) == null
-                    }
-        }
+    /** Applies the memory card state sent by the server when the GUI opens. */
+    fun applyMemoryInfo(info: MemoryInfo) {
+        theMenu.synced = true
+        memoryInfo = info
+        scale = info.guiScale
+        type = BetterP2P.proxy.getP2PFromIndex(info.type) as? ClientTunnelInfo
+        focusPending = true
+        rebuildWidgets()
     }
 
+    /** Replaces the whole list. */
     fun refreshInfo(infos: List<P2PInfo>) {
-        this.infos.rebuild(infos.map(::InfoWrapper), scrollBar, scale.size(height - 75))
-        checkInfo()
-        refreshOverlay()
+        col.cancelRename()
+        this.infos.rebuild(infos.map(::InfoWrapper))
+        onListLayoutChanged()
     }
 
     fun updateInfo(infos: List<P2PInfo>) {
-        this.infos.update(infos.map(::InfoWrapper), scrollBar, scale.size(height - 75))
-        checkInfo()
+        col.cancelRename()
+        this.infos.update(infos.map(::InfoWrapper))
+        onListLayoutChanged()
+    }
+
+    /** Called when lines were added, removed, collapsed or expanded. */
+    fun onListLayoutChanged() {
+        updateScrollRange()
+        onSelectionChanged()
+    }
+
+    /** Called whenever P2Ps are selected or deselected. */
+    fun onSelectionChanged() {
         refreshOverlay()
+        updateFooter()
+    }
+
+    /** Clears the selection after it was sent to the server. */
+    fun afterAction() {
+        infos.clearSelection()
+        onSelectionChanged()
+    }
+
+    /** Networks touched by the selection, largest first. */
+    private fun selectedNetworks(): List<NetworkGroup> =
+        infos.selectedInfos
+            .filter { it.bound }
+            .mapNotNull { infos.groupOf(it) }
+            .distinct()
+            .sortedByDescending { it.members.size }
+
+    /** Updates the state and tooltips of the action buttons. */
+    private fun updateFooter() {
+        val selected = infos.selectedInfos
+        val any = selected.isNotEmpty()
+        fun tooltip(button: Button, key: String, enabled: Boolean, disabledKey: String? = null) {
+            button.active = enabled
+            val text = Component.translatable(key)
+            if (!enabled && disabledKey != null) {
+                text
+                    .append("\n")
+                    .append(Component.translatable(disabledKey).withStyle(ChatFormatting.RED))
+            }
+            button.setTooltip(Tooltip.create(text))
+        }
+        val none = "gui.advanced_memory_card.selection.none"
+        tooltip(newNetworkButton, "gui.advanced_memory_card.action.new.desc", any, none)
+        tooltip(
+            mergeButton,
+            "gui.advanced_memory_card.action.merge.desc",
+            selectedNetworks().size >= 2,
+            "gui.advanced_memory_card.action.merge.none"
+        )
+        tooltip(
+            unbindButton,
+            "gui.advanced_memory_card.action.unbind.desc",
+            selected.any { it.bound },
+            none
+        )
+        tooltip(typeActionButton, "gui.advanced_memory_card.action.type.desc", any, none)
+        tooltip(clearButton, "gui.advanced_memory_card.action.clear.desc", any)
+        col.lines.forEach { it.updateButtons() }
+    }
+
+    private fun createNetwork() {
+        val targets = infos.selectedInfos.map { it.loc }
+        if (targets.isEmpty()) return
+        ModNetwork.channel.sendToServer(C2SCreateNetwork(targets))
+        afterAction()
+    }
+
+    /**
+     * Merges every network of the selection into the largest one. Every P2P keeps its role, the
+     * selected unbound P2Ps join as outputs.
+     */
+    private fun merge() {
+        val networks = selectedNetworks()
+        if (networks.size < 2) return
+        val target = networks.first()
+        val others = infos.selectedInfos.filter { it.network != target.id }
+        ModNetwork.channel.sendToServer(
+            C2SBindP2P(
+                target.members.first().loc,
+                others.map { it.loc },
+                BetterMemoryCardModes.MERGE
+            )
+        )
+        afterAction()
+    }
+
+    private fun unbind() {
+        val targets = infos.selectedInfos.filter { it.bound }.map { it.loc }
+        if (targets.isEmpty()) return
+        ModNetwork.channel.sendToServer(C2SUnlinkP2P(targets))
+        afterAction()
     }
 
     private fun renderTooltips(guiGraphics: GuiGraphics, mouseX: Int, mouseY: Int) {
+        if (typeSelector.visible) return
         for (c in children()) {
             if (c is ITooltip) {
                 if (!c.isTooltipAreaVisible) {
@@ -389,29 +607,13 @@ class GuiAdvancedMemoryCard(val theMenu: AdvancedMemoryCardMenu) :
                         mouseX < area.x + area.width &&
                         mouseY < area.y + area.height
                 ) {
-                    val tooltip = Tooltip(c.tooltipMessage)
-                    if (tooltip.content.isNotEmpty()) {
-                        drawTooltipWithHeader(guiGraphics, tooltip, mouseX, mouseY)
+                    val content = c.tooltipMessage
+                    if (content.isNotEmpty()) {
+                        drawTooltipWithHeader(guiGraphics, mouseX, mouseY, content)
                     }
                 }
             }
         }
-
-        //        // Widget-container uses screen-relative coordinates while the rest uses
-        // window-relative
-        //        val tooltip: Tooltip = this.widgets.getTooltip(mouseX - leftPos, mouseY - topPos)
-        //        if (tooltip != null) {
-        //            drawTooltipWithHeader(guiGraphics, tooltip, mouseX, mouseY)
-        //        }
-    }
-
-    private fun drawTooltipWithHeader(
-        guiGraphics: GuiGraphics,
-        tooltip: Tooltip,
-        mouseX: Int,
-        mouseY: Int
-    ) {
-        drawTooltipWithHeader(guiGraphics, mouseX, mouseY, tooltip.content)
     }
 
     override fun onClose() {
@@ -432,8 +634,6 @@ class GuiAdvancedMemoryCard(val theMenu: AdvancedMemoryCardMenu) :
         // automatically, but uses a 12px offset (we use 40px for some extra space)
         val maxWidth = width / 2 - 40
 
-        // Make the first line white
-        // All lines after the first are colored gray
         val styledLines: MutableList<FormattedCharSequence> = java.util.ArrayList(lines.size)
         for (line in lines) {
             styledLines.addAll(ComponentRenderUtils.wrapComponents(line, maxWidth, font))
@@ -441,6 +641,7 @@ class GuiAdvancedMemoryCard(val theMenu: AdvancedMemoryCardMenu) :
         guiGraphics.renderTooltip(font, styledLines, x, y)
     }
 
+    /** Make the first line white, all lines after the first are colored gray */
     fun drawTooltipWithHeader(guiGraphics: GuiGraphics, x: Int, y: Int, lines: List<Component>) {
         if (lines.isEmpty()) {
             return
@@ -467,27 +668,32 @@ class GuiAdvancedMemoryCard(val theMenu: AdvancedMemoryCardMenu) :
         drawTooltip(guiGraphics, x, y, formattedLines)
     }
 
+    /** Highlights the focused P2P, its network and the selection in the world. */
     private fun refreshOverlay() {
-        if (selectedInfo == null) {
-            ClientCache.selectedPosition = null
-            ClientCache.selectedFacing = null
-        } else {
-            ClientCache.selectedPosition = selectedInfo?.loc?.pos
-            ClientCache.selectedFacing = selectedInfo?.loc?.facing
+        val focused = infos.focusedInfo
+        ClientCache.selectedPosition = focused?.loc?.pos
+        ClientCache.selectedFacing = focused?.loc?.facing
+
+        val player = minecraft?.player
+        fun nearby(info: InfoWrapper): Boolean {
+            if (player == null || info.loc.dim != player.level().dimension()) return false
+            return info.loc.pos.distSqr(player.blockPosition()) < 50.0 * 50.0
         }
+
         ClientCache.positions.clear()
-        ClientCache.positions.addAll(
-            infos.sorted
-                .filter {
-                    it.frequency == selectedInfo?.frequency &&
-                        it != selectedInfo &&
-                        it.loc.dim == minecraft?.player?.level()?.dimension()
-                }
-                .filter {
-                    val d =
-                        minecraft?.player?.blockPosition()?.let { pos -> it.loc.pos.distSqr(pos) }
-                    (d?.compareTo(50.0) ?: 1) < 0 // Distance < 50
-                }
+        if (focused != null && focused.bound) {
+            ClientCache.positions.addAll(
+                infos
+                    .networkOf(focused)
+                    .filter { it != focused && nearby(it) }
+                    .map { it.loc.pos to it.loc.facing }
+                    .take(200)
+            )
+        }
+        ClientCache.selectedPositions.clear()
+        ClientCache.selectedPositions.addAll(
+            infos.selectedInfos
+                .filter { it != focused && nearby(it) }
                 .map { it.loc.pos to it.loc.facing }
                 .take(200)
         )
@@ -495,29 +701,74 @@ class GuiAdvancedMemoryCard(val theMenu: AdvancedMemoryCardMenu) :
 
     fun openTypeSelector(parent: ITypeReceiver, useAny: Boolean) {
         typeSelector.parent = parent
-        if (parent is WidgetP2PDevice) typeSelector.setPosition(parent.x + 20, parent.y)
-        else typeSelector.setPosition(parent.x + parent.width, parent.y)
+        when {
+            parent is WidgetP2PLine ->
+                typeSelector.setPosition(parent.x + 40, parent.y + parent.height)
+            parent === typeActionButton ->
+                typeSelector.setPosition(parent.x, parent.y - typeSelector.height - 2)
+            else -> typeSelector.setPosition(parent.x + parent.width, parent.y)
+        }
+        // Keep it on screen
+        typeSelector.setPosition(
+            typeSelector.x.coerceIn(0, (width - typeSelector.width).coerceAtLeast(0)),
+            typeSelector.y.coerceIn(0, (height - typeSelector.height).coerceAtLeast(0))
+        )
         typeSelector.useAny = useAny
         typeSelector.visible = true
     }
 
     override fun mouseClicked(mouseX: Double, mouseY: Double, button: Int): Boolean {
-        if (typeSelector.mouseClicked(mouseX, mouseY, button)) return true
-        else closeTypeSelector(type)
+        // Clicking anywhere else saves the name being edited
+        val renameBar = col.getRenameBar()
+        if (renameBar.visible && !renameBar.isMouseOver(mouseX, mouseY)) col.finishRename()
+        if (typeSelector.visible) {
+            if (typeSelector.mouseClicked(mouseX, mouseY, button)) return true
+            closeTypeSelector(type)
+            return true
+        }
         return super<Screen>.mouseClicked(mouseX, mouseY, button)
     }
 
+    override fun keyPressed(keyCode: Int, scanCode: Int, modifiers: Int): Boolean {
+        val typing = searchBar.isFocused || col.getRenameBar().visible
+        if (!typing && keyCode == GLFW.GLFW_KEY_A && hasControlDown()) {
+            infos.selectAllShown()
+            onSelectionChanged()
+            return true
+        }
+        if (col.getRenameBar().visible) {
+            when (keyCode) {
+                GLFW.GLFW_KEY_ESCAPE -> {
+                    col.cancelRename()
+                    return true
+                }
+                GLFW.GLFW_KEY_ENTER,
+                GLFW.GLFW_KEY_KP_ENTER -> {
+                    col.finishRename()
+                    return true
+                }
+            }
+        }
+        return super<Screen>.keyPressed(keyCode, scanCode, modifiers)
+    }
+
+    /**
+     * Closes the type selector after a type change. Keeps showing all types, or follows the
+     * converted P2Ps to their new type.
+     */
+    fun afterTypeChange(newType: ClientTunnelInfo?) {
+        closeTypeSelector(if (type == null) null else newType ?: type)
+    }
+
+    /** Hides the type selector and applies [type] as the list filter. */
     fun closeTypeSelector(type: ClientTunnelInfo?) {
         if (this.type != type) {
             this.type = type
+            typeButton.sync()
             ModNetwork.channel.sendToServer(C2SRefreshP2PList(type?.index ?: TUNNEL_ANY))
         }
 
         typeSelector.visible = false
-    }
-
-    fun getTypeID(): Int {
-        return 0
     }
 
     override fun getMenu(): AdvancedMemoryCardMenu = theMenu
@@ -526,36 +777,20 @@ class GuiAdvancedMemoryCard(val theMenu: AdvancedMemoryCardMenu) :
         openTypeSelector(typeButton, true)
     }
 
-    fun selectInfo(loc: P2PLocation) {
-        infos.select(loc)
+    /** Focuses a P2P: it is highlighted, with its network, in the world. */
+    fun focus(loc: P2PLocation?) {
+        infos.focus(loc)
         syncMemoryInfo()
         refreshOverlay()
     }
 }
 
-/** Format multiple lines of tooltips by the given max chars. */
-fun fmtTooltips(title: String, vararg keys: String, maxChars: Int): List<String> {
-    val result: MutableList<String> = mutableListOf()
-    result.add(I18n.get(title))
+/** Title line followed by one line per description key. Long lines are wrapped when drawn. */
+fun fmtTooltips(title: String, vararg keys: String): List<Component> {
+    val result: MutableList<Component> = mutableListOf()
+    result.add(Component.translatable(title))
     for (key in keys) {
-        val words = I18n.get(key).split(' ')
-        var i = 0
-        if (key.length < maxChars) {
-            result.add(key)
-        }
-        while (i < words.size) {
-            val s = StringBuilder()
-            perWord@ while (s.length < maxChars) {
-                s.append(words[i])
-                i += 1
-                if (i >= words.size) break@perWord
-                s.append(" ")
-            }
-            if (!s.startsWith('§')) {
-                s.insert(0, "§7")
-            }
-            result.add(s.toString())
-        }
+        result.add(Component.translatable(key).withStyle(ChatFormatting.GRAY))
     }
     return result
 }

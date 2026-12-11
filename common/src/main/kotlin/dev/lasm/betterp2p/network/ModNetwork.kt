@@ -7,26 +7,21 @@ import dev.lasm.betterp2p.network.data.GridServerCache
 import dev.lasm.betterp2p.network.data.MemoryInfo
 import dev.lasm.betterp2p.network.packet.*
 import java.util.*
-import java.util.concurrent.ScheduledThreadPoolExecutor
-import java.util.concurrent.ThreadFactory
-import java.util.concurrent.TimeUnit
 import net.minecraft.network.FriendlyByteBuf
 import net.minecraft.resources.ResourceLocation
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.world.entity.player.Player
 
-/** Network cooldown time in milliseconds */
-const val NETWORK_CD = 250L
-
 /** Mod network manager. Handles server <-> client communication. */
 object ModNetwork {
-    val channel = NetworkChannel.create(ResourceLocation(BetterP2P.MOD_ID, "networking_channel"))
+    /**
+     * Versioned channel name: packets changed in v2, so mismatched clients and servers ignore each
+     * other instead of misreading packets.
+     */
+    val channel = NetworkChannel.create(ResourceLocation(BetterP2P.MOD_ID, "networking_channel_v2"))
 
     /** for client requests (changing viewed p2p) */
-    val playerState: MutableMap<UUID, PlayerRequest> = Collections.synchronizedMap(WeakHashMap())
-
-    /** Network Thread */
-    private lateinit var networkWorker: ScheduledThreadPoolExecutor
+    val playerState: MutableMap<UUID, PlayerRequest> = Collections.synchronizedMap(HashMap())
 
     val encoder = { packet: IMessage, buf: FriendlyByteBuf -> packet.toBytes(buf) }
 
@@ -50,10 +45,10 @@ object ModNetwork {
         )
 
         channel.register(
-            C2SLinkP2P::class.java,
+            C2SBindP2P::class.java,
             encoder,
-            decoder(::C2SLinkP2P),
-            ServerLinkP2PHandler
+            decoder(::C2SBindP2P),
+            ServerBindP2PHandler
         )
         channel.register(
             C2SCloseGui::class.java,
@@ -87,93 +82,45 @@ object ModNetwork {
             ServerUnlinkP2PHandler
         )
         channel.register(
+            C2SCreateNetwork::class.java,
+            encoder,
+            decoder(::C2SCreateNetwork),
+            ServerCreateNetworkHandler
+        )
+        channel.register(
+            C2SSetRole::class.java,
+            encoder,
+            decoder(::C2SSetRole),
+            ServerSetRoleHandler
+        )
+        channel.register(
             C2STypeChange::class.java,
             encoder,
             decoder(::C2STypeChange),
             ServerTypeChangeHandler
         )
-        networkWorker =
-            ScheduledThreadPoolExecutor(
-                1,
-                ThreadFactory {
-                    val th = Thread(it)
-                    th.name = "BetterP2P-NetworkWorker"
-                    th.isDaemon = true
-                    th.priority = Thread.MIN_PRIORITY
-                    th
-                }
-            )
     }
 
-    /** Utility function that asks for a full refresh of a specific p2p type. */
+    /** Changes the type filter of the player's list and sends the full list. */
     fun requestP2PList(player: Player, type: Int) {
-        synchronized(playerState) {
-            val playerState = playerState[player.uuid] ?: return
-            val cache = playerState.gridCache
-
-            cache.type = type
-            if (playerState.updateReady + NETWORK_CD < System.currentTimeMillis()) {
-                channel.sendToPlayer(
-                    player as ServerPlayer,
-                    S2CUpdateP2P(cache.retrieveP2PList(), true)
-                )
-                playerState.updateReady = System.currentTimeMillis() + NETWORK_CD
-            } else if (!playerState.updatePending) {
-                playerState.updatePending = true
-                networkWorker.schedule(
-                    {
-                        synchronized(ModNetwork.playerState) {
-                            channel.sendToPlayer(
-                                player as ServerPlayer,
-                                S2CUpdateP2P(cache.retrieveP2PList(), true)
-                            )
-                            playerState.updatePending = false
-                        }
-                    },
-                    playerState.updateReady - System.currentTimeMillis(),
-                    TimeUnit.MILLISECONDS
-                )
-            }
-        }
+        val state = playerState[player.uuid] ?: return
+        state.gridCache.type = type
+        sendP2PList(player)
     }
 
-    /**
-     * Utility function that asks for a p2p update. Multiple requests are bundled into 1. If dirty,
-     * only an incremental update is sent.
-     */
-    fun requestP2PUpdate(player: Player) {
-        synchronized(playerState) {
-            val playerState = playerState[player.uuid] ?: return
-            val cache = playerState.gridCache
-
-            if (playerState.updateReady + NETWORK_CD < System.currentTimeMillis()) {
-                channel.sendToPlayer(player as ServerPlayer, S2CUpdateP2P(cache.getP2PUpdates()))
-                playerState.updateReady = System.currentTimeMillis() + NETWORK_CD
-            } else if (!playerState.updatePending) {
-                playerState.updatePending = true
-                networkWorker.schedule(
-                    {
-                        synchronized(ModNetwork.playerState) {
-                            channel.sendToPlayer(
-                                player as ServerPlayer,
-                                S2CUpdateP2P(cache.getP2PUpdates())
-                            )
-                            playerState.updatePending = false
-                        }
-                    },
-                    playerState.updateReady - System.currentTimeMillis(),
-                    TimeUnit.MILLISECONDS
-                )
-            }
-        }
+    /** Sends the full, refreshed p2p list to the player. Must be called on the server thread. */
+    fun sendP2PList(player: Player) {
+        val state = playerState[player.uuid] ?: return
+        if (player !is ServerPlayer) return
+        channel.sendToPlayer(player, S2CUpdateP2P(state.gridCache.retrieveP2PList(), true))
     }
 
     /** Sets up a connection. */
     fun initConnection(player: Player, grid: IGrid, info: MemoryInfo) {
         val cache = GridServerCache(grid, player, info.type)
 
-        playerState[player.uuid] = PlayerRequest(gridCache = cache)
         if (player !is ServerPlayer) return
+        playerState[player.uuid] = PlayerRequest(gridCache = cache)
         /*
         MenuRegistry.openMenu(player, object : MenuProvider {
             override fun createMenu(
@@ -195,15 +142,7 @@ object ModNetwork {
     fun removeConnection(player: Player) {
         playerState.remove(player.uuid)
     }
-
-    fun stop() {
-        networkWorker.shutdown()
-    }
 }
 
-/** Keeps track of when to send network updates. */
-data class PlayerRequest(
-    internal var updatePending: Boolean = false,
-    internal var updateReady: Long = System.currentTimeMillis(),
-    val gridCache: GridServerCache
-)
+/** The server side state of a player with an open advanced memory card GUI. */
+data class PlayerRequest(val gridCache: GridServerCache)

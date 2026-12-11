@@ -1,9 +1,5 @@
 package dev.lasm.betterp2p.network.data
 
-import appeng.me.GridNode
-import appeng.parts.p2p.P2PTunnelPart
-import dev.lasm.betterp2p.util.p2p.getTypeIndex
-import dev.lasm.betterp2p.util.p2p.hasChannel
 import net.minecraft.core.BlockPos
 import net.minecraft.core.Direction
 import net.minecraft.core.registries.Registries
@@ -76,16 +72,3 @@ fun writeP2PInfo(buf: FriendlyByteBuf, info: P2PInfo) {
     buf.writeByte(info.channels)
     buf.writeByte(info.type)
 }
-
-fun P2PTunnelPart<*>.toInfo() =
-    P2PInfo(
-        frequency,
-        blockEntity.blockPos,
-        blockEntity.level!!.dimension(),
-        side,
-        customName?.string ?: "",
-        isOutput,
-        hasChannel,
-        (externalFacingNode as? GridNode)?.getUsedChannels() ?: -1,
-        getTypeIndex()
-    )

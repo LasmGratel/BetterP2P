@@ -2,16 +2,14 @@ package dev.lasm.betterp2p.item
 
 import appeng.api.networking.IInWorldGridNodeHost
 import appeng.api.parts.IPartHost
-import appeng.parts.p2p.P2PTunnelPart
 import dev.lasm.betterp2p.client.ClientCache
 import dev.lasm.betterp2p.client.gui.widget.GuiScale
 import dev.lasm.betterp2p.network.ModNetwork
 import dev.lasm.betterp2p.network.data.*
-import dev.lasm.betterp2p.util.p2p.getTypeIndex
+import dev.lasm.betterp2p.util.p2p.Tunnel
 import net.minecraft.core.registries.Registries
 import net.minecraft.nbt.CompoundTag
 import net.minecraft.nbt.Tag
-import net.minecraft.network.chat.Component
 import net.minecraft.resources.ResourceKey
 import net.minecraft.resources.ResourceLocation
 import net.minecraft.world.InteractionHand
@@ -20,7 +18,6 @@ import net.minecraft.world.InteractionResultHolder
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.item.Item
 import net.minecraft.world.item.ItemStack
-import net.minecraft.world.item.TooltipFlag
 import net.minecraft.world.item.context.UseOnContext
 import net.minecraft.world.level.Level
 
@@ -33,25 +30,14 @@ object ItemAdvancedMemoryCard :
             )
     ) {
 
-    override fun appendHoverText(
-        stack: ItemStack,
-        level: Level?,
-        list: MutableList<Component>,
-        tooltipFlag: TooltipFlag
-    ) {
-        val info = getInfo(stack)
-        list.add(
-            Component.translatable("gui.advanced_memory_card.mode.${info.mode.name.lowercase()}")
-        )
-    }
-
     override fun use(
         level: Level,
         player: Player,
         interactionHand: InteractionHand
     ): InteractionResultHolder<ItemStack> {
-        if (player.isCrouching && !level.isClientSide) {
-            ClientCache.clear()
+        if (player.isCrouching) {
+            // Shift + right click in the air forgets the selection, marks and highlights
+            if (level.isClientSide) ClientCache.clear()
             return InteractionResultHolder.success(player.getItemInHand(interactionHand))
         }
         return super.use(level, player, interactionHand)
@@ -72,9 +58,10 @@ object ItemAdvancedMemoryCard :
 
             val info = getInfo(stack)
             val type: Int
-            if (part is P2PTunnelPart<*>) {
-                type = part.getTypeIndex()
-                info.selectedEntry = part.toLoc()
+            val tunnel = Tunnel.of(part)
+            if (tunnel != null) {
+                type = tunnel.typeIndex
+                info.selectedEntry = tunnel.loc
             } else {
                 type = TUNNEL_ANY
                 info.selectedEntry = null
@@ -106,8 +93,8 @@ object ItemAdvancedMemoryCard :
         return MemoryInfo(
             selectedEntry = readP2PLocation(compound.getCompound("selectedIndex")),
             frequency = compound.getShort("frequency"),
-            mode = BetterMemoryCardModes.values()[compound.getInt("mode")],
-            guiScale = GuiScale.values()[compound.getByte("gui").toInt()]
+            mode = BetterMemoryCardModes.fromOrdinal(compound.getInt("mode")),
+            guiScale = GuiScale.fromOrdinal(compound.getByte("gui").toInt())
         )
     }
 

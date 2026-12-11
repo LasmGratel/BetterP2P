@@ -1,6 +1,6 @@
 package dev.lasm.betterp2p.network.data
 
-import appeng.parts.p2p.P2PTunnelPart
+import appeng.parts.AEBasePart
 import net.minecraft.core.BlockPos
 import net.minecraft.core.Direction
 import net.minecraft.core.registries.Registries
@@ -74,4 +74,4 @@ fun readP2PLocation(tag: CompoundTag): P2PLocation? {
     }
 }
 
-fun P2PTunnelPart<*>.toLoc() = P2PLocation(blockEntity.blockPos, side, level.dimension())
+fun AEBasePart.toLoc() = P2PLocation(blockEntity.blockPos, side, level.dimension())

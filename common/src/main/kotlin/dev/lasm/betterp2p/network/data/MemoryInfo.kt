@@ -33,18 +33,8 @@ fun readMemoryInfo(buf: FriendlyByteBuf): MemoryInfo {
         selectedEntry = readP2PLocation(buf)
     }
     val frequency = buf.readShort()
-    val mode =
-        try {
-            BetterMemoryCardModes.values()[buf.readInt()]
-        } catch (e: Exception) {
-            BetterMemoryCardModes.OUTPUT
-        }
-    val gui =
-        try {
-            GuiScale.values()[buf.readByte().toInt()]
-        } catch (e: ArrayIndexOutOfBoundsException) {
-            GuiScale.DYNAMIC
-        }
+    val mode = BetterMemoryCardModes.fromOrdinal(buf.readInt())
+    val gui = GuiScale.fromOrdinal(buf.readByte().toInt())
     val type = buf.readByte().toInt()
     return MemoryInfo(selectedEntry, frequency, mode, gui, type)
 }

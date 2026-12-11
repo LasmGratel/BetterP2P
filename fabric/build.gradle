@@ -7,6 +7,19 @@ architectury {
     fabric()
 }
 
+loom {
+    runs {
+        // ./gradlew :fabric:runGametest
+        gametest {
+            server()
+            name "Game Test"
+            vmArg "-Dfabric-api.gametest"
+            vmArg "-Dfabric-api.gametest.report-file=${project.buildDir}/gametest/junit.xml"
+            runDir "build/gametest"
+        }
+    }
+}
+
 configurations {
     common
     shadowCommon // Don't use shadow from the shadow plugin since it *excludes* files.

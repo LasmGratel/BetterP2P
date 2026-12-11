@@ -3,14 +3,15 @@ package dev.lasm.betterp2p
 import appeng.api.parts.IPartItem
 import appeng.core.definitions.AEParts
 import appeng.core.definitions.ItemDefinition
+import appeng.parts.AEBasePart
 import appeng.parts.p2p.*
 import dev.architectury.platform.Platform
 import dev.lasm.betterp2p.util.p2p.ClientTunnelInfo
+import dev.lasm.betterp2p.util.p2p.MultiP2P
+import dev.lasm.betterp2p.util.p2p.Tunnel
 import dev.lasm.betterp2p.util.p2p.TunnelInfo
-import java.util.function.Supplier
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.resources.ResourceLocation
-import net.minecraft.world.item.Item
 import net.minecraft.world.item.ItemStack
 
 /** A proxy for the server */
@@ -24,90 +25,184 @@ open class CommonProxy {
     /** Same as above, but maps ints -> tunnel info. */
     protected val tunnelIndices = mutableMapOf<Int, TunnelInfo>()
 
-    /** Discover what tunnels are available. */
-    open fun initTunnels() {
+    /**
+     * Discover what tunnels are available. Indices are sent to the client: only append new types,
+     * and keep counting the types of mods that are not installed.
+     */
+    fun initTunnels() {
         var typeId = 0
         registerTunnel(
-            def = AEParts.ME_P2P_TUNNEL,
-            type = typeId++,
-            classType = MEP2PTunnelPart::class.java
+            AEParts.ME_P2P_TUNNEL,
+            typeId++,
+            MEP2PTunnelPart::class.java,
+            "ae2:block/quartz_block"
         )
         registerTunnel(
-            def = AEParts.FE_P2P_TUNNEL,
-            type = typeId++,
-            classType = FEP2PTunnelPart::class.java
+            AEParts.FE_P2P_TUNNEL,
+            typeId++,
+            FEP2PTunnelPart::class.java,
+            "block/gold_block"
         )
         registerTunnel(
-            def = AEParts.REDSTONE_P2P_TUNNEL,
-            type = typeId++,
-            classType = RedstoneP2PTunnelPart::class.java
+            AEParts.REDSTONE_P2P_TUNNEL,
+            typeId++,
+            RedstoneP2PTunnelPart::class.java,
+            "block/redstone_block"
         )
         registerTunnel(
-            def = AEParts.FLUID_P2P_TUNNEL,
-            type = typeId++,
-            classType = FluidP2PTunnelPart::class.java
+            AEParts.FLUID_P2P_TUNNEL,
+            typeId++,
+            FluidP2PTunnelPart::class.java,
+            "block/lapis_block"
         )
         registerTunnel(
-            def = AEParts.ITEM_P2P_TUNNEL,
-            type = typeId++,
-            classType = ItemP2PTunnelPart::class.java
+            AEParts.ITEM_P2P_TUNNEL,
+            typeId++,
+            ItemP2PTunnelPart::class.java,
+            "block/hopper_outside"
         )
         registerTunnel(
-            def = AEParts.LIGHT_P2P_TUNNEL,
-            type = typeId++,
-            classType = LightP2PTunnelPart::class.java
+            AEParts.LIGHT_P2P_TUNNEL,
+            typeId++,
+            LightP2PTunnelPart::class.java,
+            "block/quartz_block_top"
         )
 
         registerModTunnel(
-            def = { BuiltInRegistries.ITEM[ResourceLocation("appmek", "chemical_p2p_tunnel")] },
-            type = typeId++,
-            classType = "me.ramidzkh.mekae2.ae2.ChemicalP2PTunnelPart"
+            "appmek:chemical_p2p_tunnel",
+            typeId++,
+            "me.ramidzkh.mekae2.ae2.ChemicalP2PTunnelPart",
+            "mekanism:block/block_osmium"
         )
-
         registerModTunnel(
-            def = { BuiltInRegistries.ITEM[ResourceLocation("mae2", "pattern_p2p_tunnel")] },
-            type = typeId++,
-            classType = "stone.mae2.parts.p2p.PatternP2PTunnelPart"
+            "mae2:pattern_p2p_tunnel",
+            typeId++,
+            "stone.mae2.parts.p2p.PatternP2PTunnelPart",
+            "ae2:block/pattern_provider"
         )
-
         if (Platform.isModLoaded("gtceu"))
             registerModTunnel(
-                def = { BuiltInRegistries.ITEM[ResourceLocation("mae2", "eu_p2p_tunnel")] },
-                type = typeId++,
-                classType = "stone.mae2.parts.p2p.EUP2PTunnelPart"
+                "mae2:eu_p2p_tunnel",
+                typeId++,
+                "stone.mae2.parts.p2p.EUP2PTunnelPart",
+                "block/copper_block"
             )
+
+        // MAE2 Multi P2P tunnels, each kind with its own frequencies
+        val multi = "stone.mae2.parts.p2p.multi"
+        registerMultiTunnel(
+            "mae2:item_multi_p2p_tunnel",
+            typeId++,
+            "$multi.ItemMultiP2PTunnel\$Part",
+            "block/hopper_outside"
+        )
+        registerMultiTunnel(
+            "mae2:fluid_multi_p2p_tunnel",
+            typeId++,
+            "$multi.FluidMultiP2PTunnel\$Part",
+            "block/lapis_block"
+        )
+        registerMultiTunnel(
+            "mae2:fe_multi_p2p_tunnel",
+            typeId++,
+            "$multi.FEMultiP2PTunnel\$Part",
+            "block/gold_block"
+        )
+        registerMultiTunnel(
+            "mae2:redstone_multi_p2p_tunnel",
+            typeId++,
+            "$multi.RedstoneMultiP2PTunnel\$Part",
+            "block/redstone_block"
+        )
+        registerMultiTunnel(
+            "mae2:pattern_multi_p2p_tunnel",
+            typeId++,
+            "$multi.PatternMultiP2PTunnel\$Part",
+            "ae2:block/pattern_provider"
+        )
+        registerMultiTunnel(
+            "mae2:eu_multi_p2p_tunnel",
+            typeId++,
+            "$multi.EUMultiP2PTunnel\$Part",
+            "block/copper_block"
+        )
+
+        BetterP2P.logger.info("Registered tunnel types: {}", tunnelTypes.values.joinToString(","))
+    }
+
+    /** Makes the info of a type. [icon] is a texture, without "textures/" and ".png". */
+    protected open fun makeInfo(
+        index: Int,
+        stack: ItemStack,
+        clazz: Class<out AEBasePart>,
+        space: Int,
+        icon: ResourceLocation
+    ): TunnelInfo = TunnelInfo(index, stack, clazz, space)
+
+    private fun add(
+        index: Int,
+        stack: ItemStack,
+        clazz: Class<out AEBasePart>,
+        space: Int,
+        icon: String
+    ) {
+        val iconId = ResourceLocation(icon)
+        val texture = ResourceLocation(iconId.namespace, "textures/${iconId.path}.png")
+        val info = makeInfo(index, stack, clazz, space, texture)
+        tunnelTypes[clazz] = info
+        tunnelIndices[index] = info
     }
 
     private fun registerTunnel(
         def: ItemDefinition<*>,
         type: Int,
-        classType: Class<out P2PTunnelPart<*>>
+        classType: Class<out P2PTunnelPart<*>>,
+        icon: String
     ) {
-        val stack = def.stack(1)
-        val info = TunnelInfo(type, stack, classType)
-        tunnelTypes[classType] = info
-        tunnelIndices[type] = info
+        add(type, def.stack(1), classType, Tunnel.AE2_SPACE, icon)
     }
 
-    private fun registerModTunnel(def: Supplier<Item>, type: Int, classType: String) {
-        try {
-            val clazz = Class.forName(classType)
-            val stack = ItemStack(def.get())
-            if (!P2PTunnelPart::class.java.isAssignableFrom(clazz) || def.get() !is IPartItem<*>) {
-                BetterP2P.logger.error(
-                    "Found mod support {} but it's not a P2P tunnel, this indicates a mod update, please report it to BetterP2P repository",
-                    classType
-                )
+    /** Finds the part item and class of an addon, or null if the addon is not installed. */
+    private fun findModTunnel(item: String, classType: String): Pair<ItemStack, Class<*>>? {
+        val clazz =
+            try {
+                Class.forName(classType)
+            } catch (e: ClassNotFoundException) {
+                return null
+            } catch (e: LinkageError) {
+                return null
             }
-
-            val info = TunnelInfo(type, stack, clazz as Class<out P2PTunnelPart<*>>)
-            tunnelTypes[clazz] = info
-            tunnelIndices[type] = info
-        } catch (e: ClassNotFoundException) {
-            BetterP2P.logger.error("Mod support for {} not found", classType)
-        } catch (e: NullPointerException) {
-            BetterP2P.logger.error("Mod support for {} not found", classType)
+        val itemId = ResourceLocation(item)
+        if (!BuiltInRegistries.ITEM.containsKey(itemId)) return null
+        val partItem = BuiltInRegistries.ITEM[itemId]
+        if (partItem !is IPartItem<*> || !clazz.isAssignableFrom(partItem.partClass)) {
+            BetterP2P.logger.error(
+                "Found mod support {} but it's not a P2P tunnel, this indicates a mod update, please report it to BetterP2P repository",
+                classType
+            )
+            return null
         }
+        return ItemStack(partItem) to clazz
+    }
+
+    private fun registerModTunnel(item: String, type: Int, classType: String, icon: String) {
+        val (stack, clazz) = findModTunnel(item, classType) ?: return
+        if (!P2PTunnelPart::class.java.isAssignableFrom(clazz)) {
+            BetterP2P.logger.error("Mod support for {} is not a P2P tunnel", classType)
+            return
+        }
+        add(type, stack, clazz.asSubclass(AEBasePart::class.java), Tunnel.AE2_SPACE, icon)
+    }
+
+    private fun registerMultiTunnel(item: String, type: Int, classType: String, icon: String) {
+        if (!MultiP2P.available) return
+        val (stack, clazz) = findModTunnel(item, classType) ?: return
+        if (!MultiP2P.isMultiPartClass(clazz)) {
+            BetterP2P.logger.error("Mod support for {} is not a Multi P2P tunnel", classType)
+            return
+        }
+        // Every kind of Multi P2P tunnel has its own frequencies: give it a space of its own
+        add(type, stack, clazz.asSubclass(AEBasePart::class.java), type + 1, icon)
     }
 
     fun getP2PFromIndex(index: Int): TunnelInfo? {
@@ -121,112 +216,19 @@ open class CommonProxy {
     }
 
     fun getP2PTypeList(): List<TunnelInfo> {
+        if (tunnelTypes.isEmpty()) initTunnels()
         return tunnelIndices.values.toList()
     }
 }
 
 /** A proxy for the client */
 class ClientProxy : CommonProxy() {
-
     /** Keeps a cache of icons to use in GUI. */
-    override fun initTunnels() {
-        var typeId = 0
-        registerTunnel(
-            def = AEParts.ME_P2P_TUNNEL,
-            type = typeId++,
-            classType = MEP2PTunnelPart::class.java,
-            icon = ResourceLocation("ae2", "textures/block/quartz_block.png")
-        )
-        registerTunnel(
-            def = AEParts.FE_P2P_TUNNEL,
-            type = typeId++,
-            classType = FEP2PTunnelPart::class.java,
-            icon = ResourceLocation("minecraft", "textures/block/gold_block.png")
-        )
-        registerTunnel(
-            def = AEParts.REDSTONE_P2P_TUNNEL,
-            type = typeId++,
-            classType = RedstoneP2PTunnelPart::class.java,
-            icon = ResourceLocation("minecraft", "textures/block/redstone_block.png")
-        )
-        registerTunnel(
-            def = AEParts.FLUID_P2P_TUNNEL,
-            type = typeId++,
-            classType = FluidP2PTunnelPart::class.java,
-            icon = ResourceLocation("minecraft", "textures/block/lapis_block.png")
-        )
-        registerTunnel(
-            def = AEParts.ITEM_P2P_TUNNEL,
-            type = typeId++,
-            classType = ItemP2PTunnelPart::class.java,
-            icon = ResourceLocation("minecraft", "textures/block/hopper_outside.png")
-        )
-        registerTunnel(
-            def = AEParts.LIGHT_P2P_TUNNEL,
-            type = typeId++,
-            classType = LightP2PTunnelPart::class.java,
-            icon = ResourceLocation("minecraft", "textures/block/quartz_block_top.png")
-        )
-
-        registerModTunnel(
-            def = { BuiltInRegistries.ITEM[ResourceLocation("appmek", "chemical_p2p_tunnel")] },
-            type = typeId++,
-            classType = "me.ramidzkh.mekae2.ae2.ChemicalP2PTunnelPart",
-            icon = ResourceLocation("mekanism", "textures/block/block_osmium.png")
-        )
-
-        registerModTunnel(
-            def = { BuiltInRegistries.ITEM[ResourceLocation("mae2", "pattern_p2p_tunnel")] },
-            type = typeId++,
-            classType = "stone.mae2.parts.p2p.PatternP2PTunnelPart",
-            icon = ResourceLocation("ae2", "textures/block/pattern_provider.png")
-        )
-
-        if (Platform.isModLoaded("gtceu"))
-            registerModTunnel(
-                def = { BuiltInRegistries.ITEM[ResourceLocation("mae2", "eu_p2p_tunnel")] },
-                type = typeId++,
-                classType = "stone.mae2.parts.p2p.EUP2PTunnelPart",
-                icon = ResourceLocation("minecraft", "textures/block/copper_block.png")
-            )
-
-        BetterP2P.logger.info("Registered tunnel types: {}", tunnelTypes.values.joinToString(","))
-    }
-
-    private inline fun registerTunnel(
-        def: ItemDefinition<*>,
-        type: Int,
-        classType: Class<out P2PTunnelPart<*>>,
+    override fun makeInfo(
+        index: Int,
+        stack: ItemStack,
+        clazz: Class<out AEBasePart>,
+        space: Int,
         icon: ResourceLocation
-    ) {
-        val stack = def.stack(1)
-        val info = ClientTunnelInfo(type, stack, classType) { icon }
-        tunnelTypes[classType] = info
-        tunnelIndices[type] = info
-    }
-
-    private inline fun registerModTunnel(
-        def: Supplier<Item>,
-        type: Int,
-        classType: String,
-        icon: ResourceLocation
-    ) {
-        try {
-            val clazz = Class.forName(classType)
-            if (!P2PTunnelPart::class.java.isAssignableFrom(clazz)) {
-                BetterP2P.logger.error(
-                    "Found mod support {} but it's not a P2P tunnel, this indicates a mod update, please report it to BetterP2P repository",
-                    classType
-                )
-            }
-            val stack = ItemStack(def.get())
-            val info = ClientTunnelInfo(type, stack, clazz as Class<out P2PTunnelPart<*>>) { icon }
-            tunnelTypes[clazz] = info
-            tunnelIndices[type] = info
-        } catch (e: ClassNotFoundException) {
-            BetterP2P.logger.error("Mod support for {} not found", classType)
-        } catch (e: NullPointerException) {
-            BetterP2P.logger.error("Mod support for {} not found", classType)
-        }
-    }
+    ): TunnelInfo = ClientTunnelInfo(index, stack, clazz, space) { icon }
 }

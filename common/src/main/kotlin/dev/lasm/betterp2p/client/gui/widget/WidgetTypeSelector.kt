@@ -73,7 +73,13 @@ class WidgetTypeSelector(
                 hoveredIdx = i
                 graphics.fill(iconPosX, iconPosY, iconPosX + 18, iconPosY + 18, 0xFF00FF00.toInt())
             }
-            drawBlockIcon(graphics, type.icon(), x = iconPosX + 1, y = iconPosY + 1)
+            drawBlockIcon(
+                graphics,
+                type.icon(),
+                x = iconPosX + 1,
+                y = iconPosY + 1,
+                multi = type.multi
+            )
         }
         if (useAny) {
             val iconPosX = x + 4 + (p2pTypes.size % ICONS_PER_ROW) * 18

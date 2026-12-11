@@ -33,8 +33,8 @@ class S2CUpdateP2P(var infos: List<P2PInfo> = emptyList(), var clear: Boolean = 
     }
 }
 
-val ClientUpdateP2PHandler = { message: S2CUpdateP2P, _: Supplier<NetworkManager.PacketContext> ->
-    Minecraft.getInstance().submit {
+val ClientUpdateP2PHandler = { message: S2CUpdateP2P, ctx: Supplier<NetworkManager.PacketContext> ->
+    ctx.get().queue {
         val gui = Minecraft.getInstance().screen
 
         if (gui is GuiAdvancedMemoryCard) {

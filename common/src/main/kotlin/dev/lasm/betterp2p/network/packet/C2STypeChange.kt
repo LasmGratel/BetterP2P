@@ -5,34 +5,32 @@ import dev.lasm.betterp2p.BetterP2P
 import dev.lasm.betterp2p.network.ModNetwork
 import dev.lasm.betterp2p.network.data.P2PLocation
 import dev.lasm.betterp2p.network.data.TUNNEL_ANY
-import dev.lasm.betterp2p.network.data.readP2PLocation
-import dev.lasm.betterp2p.network.data.writeP2PLocation
 import java.util.function.Supplier
 import net.minecraft.network.FriendlyByteBuf
 
-class C2STypeChange(var newType: Int = TUNNEL_ANY, var p2p: P2PLocation? = null) : IMessage {
+/** Convert the networks of [targets] to [newType]. */
+class C2STypeChange(var newType: Int = TUNNEL_ANY, var targets: List<P2PLocation> = emptyList()) :
+    IMessage {
     override fun fromBytes(buf: FriendlyByteBuf) {
         newType = buf.readByte().toInt()
-        p2p = readP2PLocation(buf)
+        targets = readP2PLocations(buf)
     }
 
     override fun toBytes(buf: FriendlyByteBuf) {
         buf.writeByte(newType)
-        writeP2PLocation(buf, p2p!!)
+        writeP2PLocations(buf, targets)
     }
 }
 
 val ServerTypeChangeHandler =
-    a@{ message: C2STypeChange, ctx: Supplier<NetworkManager.PacketContext> ->
-        if (message.p2p == null) {
-            return@a Unit
-        }
-
-        val state = ModNetwork.playerState[ctx.get().player.uuid] ?: return@a Unit
-        val type = BetterP2P.proxy.getP2PFromIndex(message.newType) ?: return@a Unit
-
-        if (state.gridCache.changeAllP2Ps(message.p2p!!, type)) {
-            ModNetwork.requestP2PList(ctx.get().player, type.index)
+    { message: C2STypeChange, ctx: Supplier<NetworkManager.PacketContext> ->
+        val player = ctx.get().player
+        ctx.get().queue {
+            val state = ModNetwork.playerState[player.uuid] ?: return@queue
+            val type = BetterP2P.proxy.getP2PFromIndex(message.newType) ?: return@queue
+            if (state.gridCache.changeType(message.targets, type)) {
+                ModNetwork.sendP2PList(player)
+            }
         }
         Unit
     }

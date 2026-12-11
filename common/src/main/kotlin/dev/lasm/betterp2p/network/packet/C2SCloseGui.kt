@@ -12,6 +12,7 @@ class C2SCloseGui : IMessage {
 }
 
 val ServerCloseGuiHandler = { message: C2SCloseGui, ctx: Supplier<NetworkManager.PacketContext> ->
-    ModNetwork.playerState.remove(ctx.get().player.uuid)
+    val player = ctx.get().player
+    ctx.get().queue { ModNetwork.playerState.remove(player.uuid) }
     Unit
 }

@@ -7,11 +7,40 @@ architectury {
     forge()
 }
 
+// Forge applies the access transformers of AE2 and MAE2 in production, but they don't match the
+// deobfuscated names of the development runs. Apply them to Minecraft instead, for the GameTests.
+def devAccessTransformer = file("${buildDir}/dev/accesstransformer.cfg")
+// Resolved by the root project: the repositories of this one can't be used before Loom is set up
+def devAccessTransformerJars = rootProject.configurations.detachedConfiguration(
+    rootProject.dependencies.create("appeng:appliedenergistics2-forge:${rootProject.ae2_gametest_version}"),
+    rootProject.dependencies.create("maven.modrinth:5G4fpXXj:${rootProject.mae2_gametest_version}")
+)
+devAccessTransformerJars.transitive = false
+devAccessTransformer.parentFile.mkdirs()
+devAccessTransformer.text = devAccessTransformerJars.files.collect { jar ->
+    def ats = zipTree(jar).matching { include "META-INF/accesstransformer.cfg" }.files
+    ats.isEmpty() ? "" : ats.iterator().next().text
+}.join("\n")
+
 loom {
 
     forge {
         mixinConfig "betterp2p-common.mixins.json"
         mixinConfig "betterp2p.mixins.json"
+        accessTransformer devAccessTransformer
+    }
+
+    runs {
+        // ./gradlew :forge:runGametest, GameTests of MAE2 Multi P2P tunnels
+        gametest {
+            server()
+            name "Game Test"
+            property "forge.enableGameTest", "true"
+            property "forge.gameTestServer", "true"
+            // Only ours: MAE2 has GameTests too
+            property "forge.enabledGameTestNamespaces", "betterp2p"
+            runDir "build/gametest"
+        }
     }
 }
 
@@ -42,6 +71,12 @@ dependencies {
     modImplementation "appeng:appliedenergistics2-forge:${rootProject.ae2_version}"
 
     implementation "thedarkcolour:kotlinforforge:${rootProject.kotlin_for_forge_version}"
+
+    // Only in the development runs, for the GameTests of MAE2 Multi P2P tunnels, which need a
+    // newer AE2. Neither is a dependency of the mod.
+    modLocalRuntime "appeng:appliedenergistics2-forge:${rootProject.ae2_gametest_version}"
+    modLocalRuntime "org.appliedenergistics:guideme:${rootProject.guideme_gametest_version}"
+    modLocalRuntime "maven.modrinth:5G4fpXXj:${rootProject.mae2_gametest_version}"
 }
 
 processResources {

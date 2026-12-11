@@ -1,6 +1,6 @@
 package dev.lasm.betterp2p.network.data
 
-import appeng.parts.p2p.P2PTunnelPart
+import appeng.parts.AEBasePart
 import net.minecraft.core.BlockPos
 import net.minecraft.resources.ResourceKey
 import net.minecraft.world.level.Level
@@ -18,7 +18,7 @@ fun hashP2P(pos: BlockPos, facing: Int, dim: ResourceKey<Level>): Long {
     return (ret or hash).toLong()
 }
 
-fun hashP2P(p: P2PTunnelPart<*>): Long =
+fun hashP2P(p: AEBasePart): Long =
     hashP2P(p.blockEntity.blockPos, p.side.ordinal, p.level.dimension())
 
 const val k2 = 0x9ae16a3b2f90404fUL

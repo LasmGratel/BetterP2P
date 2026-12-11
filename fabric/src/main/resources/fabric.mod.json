@@ -28,6 +28,9 @@
               "adapter": "kotlin",
               "value": "dev.lasm.betterp2p.fabric.BetterP2PFabric"
           }
+      ],
+      "fabric-gametest": [
+          "dev.lasm.betterp2p.gametest.P2PNetworkGameTests"
       ]
   },
   "mixins": [

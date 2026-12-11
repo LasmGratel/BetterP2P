@@ -21,10 +21,11 @@ class C2SUpdateMemoryInfo(var info: MemoryInfo = MemoryInfo()) : IMessage {
 val ServerUpdateMemoryInfoHandler =
     { message: C2SUpdateMemoryInfo, ctx: Supplier<NetworkManager.PacketContext> ->
         val player = ctx.get().player
-        val stack = player.mainHandItem
-
-        if (stack.item is ItemAdvancedMemoryCard) {
-            ItemAdvancedMemoryCard.writeInfo(stack, message.info)
+        ctx.get().queue {
+            val stack = player.mainHandItem
+            if (stack.item is ItemAdvancedMemoryCard) {
+                ItemAdvancedMemoryCard.writeInfo(stack, message.info)
+            }
         }
         Unit
     }

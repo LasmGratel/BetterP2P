@@ -5,11 +5,16 @@ import com.mojang.blaze3d.vertex.BufferUploader
 import com.mojang.blaze3d.vertex.DefaultVertexFormat
 import com.mojang.blaze3d.vertex.Tesselator
 import com.mojang.blaze3d.vertex.VertexFormat
+import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphics
 import net.minecraft.client.gui.components.AbstractWidget
 import net.minecraft.client.renderer.GameRenderer
+import net.minecraft.network.chat.MutableComponent
 import net.minecraft.resources.ResourceLocation
 import org.joml.Matrix4f
+
+/** Color of the "M" on the icons of MAE2 Multi P2P tunnels. */
+const val MULTI_BADGE_COLOR = 0xFFFFB020.toInt()
 
 fun GuiGraphics.drawTexturedQuad(
     texture: ResourceLocation,
@@ -46,6 +51,10 @@ fun AbstractWidget.isClicked(mouseX: Double, mouseY: Double) =
         (mouseX < (this.x + this.width).toDouble()) &&
         (mouseY < (this.y + this.height).toDouble())
 
+/**
+ * Draws the icon of a P2P type. [multi] marks MAE2 Multi P2P tunnels, which look like the normal
+ * ones in game.
+ */
 fun drawBlockIcon(
     graphics: GuiGraphics,
     icon: ResourceLocation,
@@ -53,7 +62,8 @@ fun drawBlockIcon(
     x: Int,
     y: Int,
     width: Int = 16,
-    height: Int = 16
+    height: Int = 16,
+    multi: Boolean = false
 ) {
     graphics.drawTexturedQuad(
         icon,
@@ -78,4 +88,18 @@ fun drawBlockIcon(
         u1 = 1.0f,
         v1 = 1.0f
     )
+
+    if (multi) {
+        graphics.drawString(
+            Minecraft.getInstance().font,
+            "M",
+            x + width - 6,
+            y + height - 8,
+            MULTI_BADGE_COLOR,
+            true
+        )
+    }
 }
+
+/** Colors the text with an RGB color, like `MutableComponent.withColor` of newer versions. */
+fun MutableComponent.withColor(color: Int): MutableComponent = withStyle { it.withColor(color) }
