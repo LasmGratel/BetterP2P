@@ -13,6 +13,9 @@ class AdvancedMemoryCardMenu(id: Int, inv: Inventory?) :
     AbstractContainerMenu(BetterP2P.ADVANCED_MEMORY_CARD_MENU.get(), id) {
     var infos: List<P2PInfo> = emptyList()
     var memoryInfo: MemoryInfo = MemoryInfo()
+
+    /** False until the server sent the P2P list and memory info (see S2COpenGui). */
+    var synced: Boolean = false
     override fun quickMoveStack(player: Player, i: Int): ItemStack {
         return ItemStack.EMPTY
     }

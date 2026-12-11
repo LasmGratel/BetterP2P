@@ -30,12 +30,16 @@ class P2PTypeButton(
     }
 
     val types = BetterP2P.proxy.getP2PTypeList()
-    var index =
-        if (type.get() != null) {
-            types.first { it.index == type.get()?.index }.index
-        } else {
-            types.size
-        }
+    var index = indexOf(type.get())
+
+    private fun indexOf(type: ClientTunnelInfo?): Int =
+        types.indexOfFirst { it.index == type?.index }.takeIf { it >= 0 } ?: types.size
+
+    /** Call when the type was changed from elsewhere (type selector, server). */
+    fun sync() {
+        index = indexOf(type.get())
+        updateHoverText()
+    }
     private val me =
         BetterP2P.proxy.getP2PFromClass(MEP2PTunnelPart::class.java) as ClientTunnelInfo
     private val fluid =
@@ -45,7 +49,7 @@ class P2PTypeButton(
 
     fun nextType(reverse: Boolean): ClientTunnelInfo? {
         return if (reverse) {
-            index = (index - 1).rem(types.size + 1)
+            index = Math.floorMod(index - 1, types.size + 1)
             types.getOrNull(index) as? ClientTunnelInfo
         } else {
             index = (index + 1).rem(types.size + 1)

@@ -1,48 +1,27 @@
 package dev.lasm.betterp2p.item
 
-const val MAX_TOOLTIP_LENGTH = 40
+/**
+ * How [dev.lasm.betterp2p.network.data.GridServerCache.bind] adds P2Ps to a network. These used to
+ * be modes of the card that the player switched between; the GUI now picks one per action. The
+ * ordinal is still stored in the item and sent in packets, so keep the order stable.
+ */
+enum class BetterMemoryCardModes {
+    /** Bind targets as outputs of the anchor's network */
+    OUTPUT,
 
-enum class BetterMemoryCardModes(val unlocalizedName: String, vararg val unlocalizedDesc: String) {
-    /** Select an input P2P and bind its output */
-    OUTPUT(
-        "gui.advanced_memory_card.mode.output",
-        "gui.advanced_memory_card.mode.output.desc.1",
-        "gui.advanced_memory_card.mode.output.desc.2",
-        "gui.advanced_memory_card.mode.output.desc.3"
-    ),
+    /** Bind targets as inputs of the anchor's network */
+    INPUT,
 
-    /** Select an output P2P and bind its input */
-    INPUT(
-        "gui.advanced_memory_card.mode.input",
-        "gui.advanced_memory_card.mode.input.desc.1",
-        "gui.advanced_memory_card.mode.input.desc.2",
-        "gui.advanced_memory_card.mode.input.desc.3"
-    ),
+    /** Merge the targets' whole networks into the anchor's network, keeping every role */
+    MERGE,
 
-    /** Copy same output frequency */
-    COPY(
-        "gui.advanced_memory_card.mode.copy",
-        "gui.advanced_memory_card.mode.copy.desc.1",
-        "gui.advanced_memory_card.mode.copy.desc.2",
-        "gui.advanced_memory_card.mode.copy.desc.3",
-        "gui.advanced_memory_card.mode.copy.desc.4"
-    ),
+    /** Not a bind: kept for the ordinal stored in old items */
+    UNBIND;
 
-    /** Unbind/reset frequencies */
-    UNBIND(
-        "gui.advanced_memory_card.mode.unbind",
-        "gui.advanced_memory_card.mode.unbind.desc.1",
-        "gui.advanced_memory_card.mode.unbind.desc.2"
-    );
+    val isBinding: Boolean
+        get() = this != UNBIND
 
-    fun next(reverse: Boolean = false): BetterMemoryCardModes {
-        if (reverse) {
-            return if (ordinal - 1 < 0) {
-                values()[values().size - 1]
-            } else {
-                values()[(ordinal - 1).rem(values().size)]
-            }
-        }
-        return values()[(ordinal + 1).rem(values().size)]
+    companion object {
+        fun fromOrdinal(ordinal: Int): BetterMemoryCardModes = entries.getOrElse(ordinal) { OUTPUT }
     }
 }

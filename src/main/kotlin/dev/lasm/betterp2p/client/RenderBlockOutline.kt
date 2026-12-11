@@ -7,6 +7,7 @@ import com.mojang.blaze3d.vertex.VertexFormat
 import dev.lasm.betterp2p.client.ClientCache.positions
 import dev.lasm.betterp2p.client.ClientCache.selectedFacing
 import dev.lasm.betterp2p.client.ClientCache.selectedPosition
+import dev.lasm.betterp2p.client.ClientCache.selectedPositions
 import dev.lasm.betterp2p.item.ItemAdvancedMemoryCard
 import java.util.*
 import net.minecraft.client.Camera
@@ -14,6 +15,7 @@ import net.minecraft.client.renderer.MultiBufferSource
 import net.minecraft.client.renderer.RenderStateShard
 import net.minecraft.client.renderer.RenderType
 import net.minecraft.core.BlockPos
+import net.minecraft.core.Direction
 import net.minecraft.util.Mth
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.phys.AABB
@@ -42,6 +44,15 @@ object RenderBlockOutline {
                 .createCompositeState(false)
         )
 
+    private fun p2pBoxes(side: Direction?): List<AABB> {
+        val boxes = ArrayList<AABB>()
+        val bch = BusCollisionHelper(boxes, side, true)
+        bch.addBox(5.0, 5.0, 12.0, 11.0, 11.0, 13.0)
+        bch.addBox(3.0, 3.0, 13.0, 13.0, 13.0, 14.0)
+        bch.addBox(2.0, 2.0, 14.0, 14.0, 14.0, 16.0)
+        return boxes
+    }
+
     fun showPartPlacementPreview(
         player: Player?,
         poseStack: PoseStack,
@@ -49,49 +60,30 @@ object RenderBlockOutline {
         camera: Camera
     ) {
         val item = player?.mainHandItem
-        if (item?.item is ItemAdvancedMemoryCard) {
-            if (positions.isNotEmpty() || selectedPosition != null) {
-                if (selectedPosition != null) {
-                    val side = selectedFacing
-                    val boxes = ArrayList<AABB>()
-                    val bch = BusCollisionHelper(boxes, side, true)
-                    bch.addBox(5.0, 5.0, 12.0, 11.0, 11.0, 13.0)
-                    bch.addBox(3.0, 3.0, 13.0, 13.0, 13.0, 14.0)
-                    bch.addBox(2.0, 2.0, 14.0, 14.0, 14.0, 16.0)
-                    renderBoxes(
-                        poseStack,
-                        buffers,
-                        camera,
-                        selectedPosition,
-                        boxes,
-                        0x45,
-                        0xDA,
-                        0x75,
-                        true // TODO We need a setting here
-                    )
-                    // 0x45DA75
-                }
-                // 0x66CCFF
-                for (entry in positions.toList()) {
-                    val side = entry.component2()
-                    val boxes = ArrayList<AABB>()
-                    val bch = BusCollisionHelper(boxes, side, true)
-                    bch.addBox(5.0, 5.0, 12.0, 11.0, 11.0, 13.0)
-                    bch.addBox(3.0, 3.0, 13.0, 13.0, 13.0, 14.0)
-                    bch.addBox(2.0, 2.0, 14.0, 14.0, 14.0, 16.0)
-                    renderBoxes(
-                        poseStack,
-                        buffers,
-                        camera,
-                        entry.component1(),
-                        boxes,
-                        0x66,
-                        0xCC,
-                        0xFF,
-                        true // TODO We need a setting here
-                    )
-                }
-            }
+        if (item?.item !is ItemAdvancedMemoryCard) return
+
+        val selected = selectedPosition
+        if (selected != null) {
+            // 0x45DA75
+            renderBoxes(
+                poseStack,
+                buffers,
+                camera,
+                selected,
+                p2pBoxes(selectedFacing),
+                0x45,
+                0xDA,
+                0x75,
+                true
+            )
+        }
+        // Same network: 0x66CCFF
+        for ((pos, side) in positions.toList()) {
+            renderBoxes(poseStack, buffers, camera, pos, p2pBoxes(side), 0x66, 0xCC, 0xFF, true)
+        }
+        // Selected: 0xB05CE6
+        for ((pos, side) in selectedPositions.toList()) {
+            renderBoxes(poseStack, buffers, camera, pos, p2pBoxes(side), 0xB0, 0x5C, 0xE6, true)
         }
     }
 

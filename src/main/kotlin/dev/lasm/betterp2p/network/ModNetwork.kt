@@ -16,20 +16,21 @@ import net.neoforged.neoforge.network.PacketDistributor
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent
 import net.neoforged.neoforge.network.registration.HandlerThread
 
-/** Network cooldown time in milliseconds */
-const val NETWORK_CD = 200L
-
 /** Mod network manager. Handles server <-> client communication. */
 object ModNetwork {
 
+    /** Bumped whenever a packet changes, so mismatched clients are rejected cleanly. */
+    const val PROTOCOL_VERSION = "2"
+
     /** for client requests (changing viewed p2p) */
-    val playerState: MutableMap<UUID, PlayerRequest> = Collections.synchronizedMap(WeakHashMap())
+    val playerState: MutableMap<UUID, PlayerRequest> = Collections.synchronizedMap(HashMap())
 
     fun registerNetwork(event: RegisterPayloadHandlersEvent) {
-        val reg = event.registrar("1").executesOn(HandlerThread.NETWORK)
+        // Server handlers change the world, so they must run on the main thread.
+        val reg = event.registrar(PROTOCOL_VERSION).executesOn(HandlerThread.MAIN)
         reg.playToClient(S2COpenGui.TYPE, S2COpenGui.STREAM_CODEC, ClientOpenGuiHandler)
         reg.playToClient(S2CUpdateP2P.TYPE, S2CUpdateP2P.STREAM_CODEC, ClientUpdateP2PHandler)
-        reg.playToServer(C2SLinkP2P.TYPE, C2SLinkP2P.STREAM_CODEC, ServerLinkP2PHandler)
+        reg.playToServer(C2SBindP2P.TYPE, C2SBindP2P.STREAM_CODEC, ServerBindP2PHandler)
         reg.playToServer(C2SCloseGui.TYPE, C2SCloseGui.STREAM_CODEC, ServerCloseGuiHandler)
         reg.playToServer(
             C2SUpdateMemoryInfo.TYPE,
@@ -44,64 +45,42 @@ object ModNetwork {
         )
         reg.playToServer(C2SUnlinkP2P.TYPE, C2SUnlinkP2P.STREAM_CODEC, ServerUnlinkP2PHandler)
         reg.playToServer(
+            C2SCreateNetwork.TYPE,
+            C2SCreateNetwork.STREAM_CODEC,
+            ServerCreateNetworkHandler
+        )
+        reg.playToServer(C2SSetRole.TYPE, C2SSetRole.STREAM_CODEC, ServerSetRoleHandler)
+        reg.playToServer(
             C2SChangeP2PType.TYPE,
             C2SChangeP2PType.STREAM_CODEC,
             ServerTypeChangeHandler
         )
     }
 
-    /** Utility function that asks for a full refresh of a specific p2p type. */
+    /** Changes the type filter of the player's list and sends the full list. */
     fun requestP2PList(player: Player, type: Int) {
-        val playerState = playerState[player.uuid] ?: return
-        val cache = playerState.gridCache
-
-        cache.type = type
-        if (playerState.updateReady + NETWORK_CD < System.currentTimeMillis()) {
-            PacketDistributor.sendToPlayer(
-                player as ServerPlayer,
-                S2CUpdateP2P(cache.retrieveP2PList(), true)
-            )
-            playerState.updateReady = System.currentTimeMillis() + NETWORK_CD
-        } else if (!playerState.updatePending) {
-            playerState.updatePending = true
-            PacketDistributor.sendToPlayer(
-                player as ServerPlayer,
-                S2CUpdateP2P(cache.retrieveP2PList(), true)
-            )
-            playerState.updatePending = false
-        }
+        val state = playerState[player.uuid] ?: return
+        state.gridCache.type = type
+        sendP2PList(player)
     }
 
-    /**
-     * Utility function that asks for a p2p update. Multiple requests are bundled into 1. If dirty,
-     * only an incremental update is sent.
-     */
-    fun requestP2PUpdate(player: Player) {
-        val playerState = playerState[player.uuid] ?: return
-        val cache = playerState.gridCache
-
-        if (playerState.updateReady + NETWORK_CD < System.currentTimeMillis()) {
-            PacketDistributor.sendToPlayer(
-                player as ServerPlayer,
-                S2CUpdateP2P(cache.getP2PUpdates())
-            )
-            playerState.updateReady = System.currentTimeMillis() + NETWORK_CD
-        } else if (!playerState.updatePending) {
-            playerState.updatePending = true
-            PacketDistributor.sendToPlayer(
-                player as ServerPlayer,
-                S2CUpdateP2P(cache.getP2PUpdates())
-            )
-            playerState.updatePending = false
-        }
+    /** Sends the full, refreshed p2p list to the player. */
+    fun sendP2PList(player: Player) {
+        val state = playerState[player.uuid] ?: return
+        if (player !is ServerPlayer) return
+        PacketDistributor.sendToPlayer(
+            player,
+            S2CUpdateP2P(state.gridCache.retrieveP2PList(), true)
+        )
     }
 
     /** Sets up a connection. */
     fun initConnection(player: Player, grid: IGrid, info: MemoryInfo) {
         val cache = GridServerCache(grid, player, info.type)
 
-        playerState[player.uuid] = PlayerRequest(gridCache = cache)
         if (player !is ServerPlayer) return
+        playerState[player.uuid] = PlayerRequest(gridCache = cache)
+        val infos = cache.retrieveP2PList()
 
         player.openMenu(
             object : MenuProvider {
@@ -112,16 +91,16 @@ object ModNetwork {
                 ): AbstractContainerMenu {
                     return AdvancedMemoryCardMenu(id, inventory).also {
                         it.memoryInfo = info
-                        it.infos = cache.retrieveP2PList()
+                        it.infos = infos
                     }
                 }
 
                 override fun getDisplayName(): Component {
-                    return Component.translatable("container.examplemod.example_menu")
+                    return Component.translatable("item.betterp2p.advanced_memory_card")
                 }
             }
         )
-        PacketDistributor.sendToPlayer(player, S2COpenGui(cache.retrieveP2PList(), info))
+        PacketDistributor.sendToPlayer(player, S2COpenGui(infos, info))
     }
 
     fun removeConnection(player: Player) {
@@ -129,9 +108,5 @@ object ModNetwork {
     }
 }
 
-/** Keeps track of when to send network updates. */
-data class PlayerRequest(
-    internal var updatePending: Boolean = false,
-    internal var updateReady: Long = System.currentTimeMillis(),
-    val gridCache: GridServerCache
-)
+/** The server side state of a player with an open advanced memory card GUI. */
+data class PlayerRequest(val gridCache: GridServerCache)

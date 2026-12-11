@@ -26,11 +26,11 @@ data class MemoryInfo(
                 ByteBufCodecs.SHORT,
                 MemoryInfo::frequency,
                 ByteBufCodecs.INT.map(
-                    BetterMemoryCardModes.values()::get,
+                    BetterMemoryCardModes::fromOrdinal,
                     BetterMemoryCardModes::ordinal
                 ),
                 MemoryInfo::mode,
-                ByteBufCodecs.INT.map(GuiScale.values()::get, GuiScale::ordinal),
+                ByteBufCodecs.INT.map(GuiScale::fromOrdinal, GuiScale::ordinal),
                 MemoryInfo::guiScale,
                 ByteBufCodecs.INT,
                 MemoryInfo::type,
@@ -45,12 +45,12 @@ data class MemoryInfo(
                             .forGetter(MemoryInfo::selectedEntry),
                         Codec.SHORT.fieldOf("frequency").forGetter(MemoryInfo::frequency),
                         Codec.INT.xmap(
-                                BetterMemoryCardModes.values()::get,
+                                BetterMemoryCardModes::fromOrdinal,
                                 BetterMemoryCardModes::ordinal
                             )
                             .fieldOf("mode")
                             .forGetter(MemoryInfo::mode),
-                        Codec.INT.xmap(GuiScale.values()::get, GuiScale::ordinal)
+                        Codec.INT.xmap(GuiScale::fromOrdinal, GuiScale::ordinal)
                             .fieldOf("guiScale")
                             .forGetter(MemoryInfo::guiScale)
                     )

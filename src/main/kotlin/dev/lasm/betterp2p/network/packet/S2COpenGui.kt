@@ -41,22 +41,22 @@ class S2COpenGui(
 
 val ClientOpenGuiHandler: ((S2COpenGui, IPayloadContext) -> Unit) =
     { message: S2COpenGui, ctx: IPayloadContext ->
-        Minecraft.getInstance().submit {
-            val gui = Minecraft.getInstance().screen
-            if (gui is GuiAdvancedMemoryCard) {
-                gui.refreshInfo(message.infos)
-                gui.memoryInfo = message.memoryInfo
-            } else {
-                Minecraft.getInstance()
-                    .setScreen(
-                        GuiAdvancedMemoryCard(
-                            AdvancedMemoryCardMenu(0, null).also {
-                                it.memoryInfo = message.memoryInfo
-                                it.infos = message.infos
-                            }
-                        )
+        val gui = Minecraft.getInstance().screen
+        if (gui is GuiAdvancedMemoryCard) {
+            // The screen was already opened by the vanilla menu packet, without any data
+            // List first, so that the stored selection can be found in it
+            gui.refreshInfo(message.infos)
+            gui.applyMemoryInfo(message.memoryInfo)
+        } else {
+            Minecraft.getInstance()
+                .setScreen(
+                    GuiAdvancedMemoryCard(
+                        AdvancedMemoryCardMenu(0, null).also {
+                            it.memoryInfo = message.memoryInfo
+                            it.infos = message.infos
+                            it.synced = true
+                        }
                     )
-            }
+                )
         }
-        Unit
     }

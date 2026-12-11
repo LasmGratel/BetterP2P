@@ -7,6 +7,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Many-to-many P2P management: a frequency is now managed as a network with any number of inputs and outputs
+- Reworked GUI: P2Ps are listed by network (collapsible), with the inputs and outputs of each network and its problems (no input, no output, offline P2Ps)
+- Select any number of P2Ps (click, Shift+Click for a range, the box of a network, or Ctrl+A), then:
+  - "+ In" / "+ Out" on a network adds them to it as inputs or outputs
+  - "New network", "Merge", "Unbind" and "Type" act on the whole selection
+- Click the arrow of a P2P to switch it between input and output, click the name of a network to rename it
+- Distance to each P2P, selected P2Ps are highlighted in the world
+- GameTests for the P2P network logic (`./gradlew runGameTestServer`)
+
+### Changed
+
+- Binding no longer disconnects anything: adding an input keeps the existing one
+- The card no longer has modes (Bind as Output / Bind as Input / Copy / Unbind): each action is a button
+- Renaming a P2P renames every P2P of its network, and P2Ps joining a network take its name
+- Changing the type of a P2P converts its whole network, including every input
+- Network protocol bumped to 2, client and server must both be updated
+
+### Fixed
+
+- AE2 forgets the input of a frequency when one of several inputs is removed; opening or refreshing the GUI registers a remaining input again
+- Frequencies are shown as 4 hex digits like AE2 does, instead of a doubled value
+- Position and dimension tooltips were not formatted
+- GUI title was hidden behind the background
+- Network packets were handled off the server thread
+
 ## [1.5.2] - 2025-10-23
 
 ### Fixed

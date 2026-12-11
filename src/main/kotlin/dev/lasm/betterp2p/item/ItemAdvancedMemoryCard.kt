@@ -9,39 +9,26 @@ import dev.lasm.betterp2p.network.ModNetwork
 import dev.lasm.betterp2p.network.data.*
 import dev.lasm.betterp2p.util.p2p.getTypeIndex
 import java.util.Optional
-import net.minecraft.network.chat.Component
 import net.minecraft.world.InteractionHand
 import net.minecraft.world.InteractionResult
 import net.minecraft.world.InteractionResultHolder
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.item.Item
 import net.minecraft.world.item.ItemStack
-import net.minecraft.world.item.TooltipFlag
 import net.minecraft.world.item.context.UseOnContext
 import net.minecraft.world.level.Level
 
 object ItemAdvancedMemoryCard :
     Item(Properties().stacksTo(1).component(BetterP2P.MEMORY_INFO, MemoryInfo())) {
 
-    override fun appendHoverText(
-        stack: ItemStack,
-        context: TooltipContext,
-        list: MutableList<Component>,
-        tooltipFlag: TooltipFlag
-    ) {
-        val info = stack.components.get(BetterP2P.MEMORY_INFO.get())!!
-        list.add(
-            Component.translatable("gui.advanced_memory_card.mode.${info.mode.name.lowercase()}")
-        )
-    }
-
     override fun use(
         level: Level,
         player: Player,
         interactionHand: InteractionHand
     ): InteractionResultHolder<ItemStack> {
-        if (player.isCrouching && !level.isClientSide) {
-            ClientCache.clear()
+        if (player.isCrouching) {
+            // Shift + right click in the air forgets the selection, marks and highlights
+            if (level.isClientSide) ClientCache.clear()
             return InteractionResultHolder.success(player.getItemInHand(interactionHand))
         }
         return super.use(level, player, interactionHand)

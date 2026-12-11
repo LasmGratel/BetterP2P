@@ -39,16 +39,12 @@ class S2CUpdateP2P(val infos: List<P2PInfo> = emptyList(), val clear: Boolean = 
 
 val ClientUpdateP2PHandler: ((S2CUpdateP2P, IPayloadContext) -> Unit) =
     { message: S2CUpdateP2P, _: IPayloadContext ->
-        Minecraft.getInstance().submit {
-            val gui = Minecraft.getInstance().screen
-
-            if (gui is GuiAdvancedMemoryCard) {
-                if (message.clear) {
-                    gui.refreshInfo(message.infos)
-                } else {
-                    gui.updateInfo(message.infos)
-                }
+        val gui = Minecraft.getInstance().screen
+        if (gui is GuiAdvancedMemoryCard) {
+            if (message.clear) {
+                gui.refreshInfo(message.infos)
+            } else {
+                gui.updateInfo(message.infos)
             }
         }
-        Unit
     }

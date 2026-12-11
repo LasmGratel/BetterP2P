@@ -1,161 +1,265 @@
 package dev.lasm.betterp2p.client.gui
 
-import dev.lasm.betterp2p.client.gui.widget.WidgetScrollBar
-import dev.lasm.betterp2p.item.BetterMemoryCardModes
+import dev.lasm.betterp2p.client.ClientCache
 import dev.lasm.betterp2p.network.data.P2PLocation
 import java.util.*
 import kotlin.reflect.KProperty0
 
 /**
- * InfoList Dedicated list to hold "InfoWrappers". Internally, stores them in a HashMap. This is an
- * opaque type, and access to it is restricted. External access is instead directed to a sorted view
- * and a filtered view of the internal map.
+ * A network: every P2P sharing a frequency, with any number of inputs and outputs. The P2Ps without
+ * a frequency are put together in one group with frequency 0.
  */
-class InfoList(
-    initList: Collection<InfoWrapper>,
-    private val search: KProperty0<String>,
-    private val mode: KProperty0<BetterMemoryCardModes>
-) {
+class NetworkGroup(val frequency: Short, val members: List<InfoWrapper>) {
+    val bound: Boolean
+        get() = frequency != 0.toShort()
+
+    val inputs: Int = members.count { !it.output }
+    val outputs: Int = members.count { it.output }
+    val offline: Int = members.count { !it.hasChannel }
+
+    /** The network name: P2Ps of a network share it, the first one found is used. */
+    val name: String
+        get() = members.firstOrNull { it.name.isNotEmpty() }?.name ?: ""
+
+    /** Type of the network, the one of its first input. */
+    val type: Int = (members.firstOrNull { !it.output } ?: members.first()).type
+
+    val icon
+        get() = (members.firstOrNull { it.type == type } ?: members.first()).icon
+
+    /** A bound network that can't work: no input, or no output. */
+    val error: Boolean
+        get() = bound && (inputs == 0 || outputs == 0)
+
+    /** Members that pass the search, in display order. */
+    var shown: List<InfoWrapper> = members
+}
+
+/** A line of the list: the header of a network, or one of its P2Ps. */
+sealed interface ListLine {
+    val group: NetworkGroup
+
+    class Header(override val group: NetworkGroup) : ListLine
+
+    class Member(override val group: NetworkGroup, val info: InfoWrapper) : ListLine
+}
+
+/**
+ * Holds the P2Ps shown by the GUI, grouped by network, and the selection.
+ *
+ * The *selection* is any number of P2Ps the actions apply to. The *focus* is a single P2P: the one
+ * clicked in the world, or the last one clicked in the list. It is highlighted, and its network is
+ * shown in the world.
+ */
+class InfoList(initList: Collection<InfoWrapper>, private val search: KProperty0<String>) {
 
     /** The master map, acts as the source of truth for all items in this list. */
     private val masterMap: HashMap<P2PLocation, InfoWrapper> = hashMapOf()
 
-    /** Sorted view of the master map. This is resorted whenever the map is updated. */
-    val sorted: MutableList<InfoWrapper> = mutableListOf()
+    /** Every network, unbound P2Ps last. Rebuilt by [refresh]. */
+    var groups: List<NetworkGroup> = listOf()
+        private set
 
-    /** Filtered view of the sorted view (not the master map) */
+    private val groupByFrequency = HashMap<Short, NetworkGroup>()
+
+    /** The visible lines: headers, and the shown members of expanded networks. */
+    var lines: List<ListLine> = listOf()
+        private set
+
+    /** P2Ps that pass the search, in display order, whether their network is collapsed or not. */
     var filtered: List<InfoWrapper> = listOf()
+        private set
 
     private val filter: InfoFilter = InfoFilter()
 
-    /** Binding to the search string in the text box */
-    private val searchStr: String
-        get() = search.get()
+    /** The focused P2P, see [InfoList]. */
+    var focusedEntry: P2PLocation? = null
+        private set
 
-    val selectedInfo: InfoWrapper?
-        get() {
-            return if (selectedEntry == null) {
-                null
-            } else {
-                masterMap[selectedEntry!!]
-            }
-        }
+    val focusedInfo: InfoWrapper?
+        get() = focusedEntry?.let { masterMap[it] }
 
-    var selectedEntry: P2PLocation? = null
+    /** Selected P2Ps. Shared with [ClientCache] so the selection survives closing the GUI. */
+    private val selection: MutableSet<P2PLocation> = ClientCache.selection
 
-    val size: Int
-        get() = masterMap.size
+    /** Networks that are collapsed, by frequency. */
+    private val collapsed: MutableSet<Short> = ClientCache.collapsed
+
+    /** The P2P that was selected or deselected last, start of a Shift+Click range. */
+    private var rangeStart: P2PLocation? = null
+
+    /** Selected P2Ps known to this list, in selection order. */
+    val selectedInfos: List<InfoWrapper>
+        get() = selection.mapNotNull { masterMap[it] }
+
+    val selectedCount: Int
+        get() = selection.size
 
     init {
         initList.forEach { masterMap[it.loc] = it }
+        refresh()
     }
 
-    fun resort() {
-        sorted.sortBy {
-            when {
-                it.loc == selectedEntry -> {
-                    -2 // Put the selected p2p in the front
-                    // Non-Zero frequencies
-                }
-                it.frequency != 0.toShort() &&
-                    it.frequency == selectedInfo?.frequency &&
-                    !it.output -> {
-                    -3 // Put input in the beginning
-                }
-                it.frequency != 0.toShort() && it.frequency == selectedInfo?.frequency -> {
-                    -1 // Put same frequency in the front
-                }
-                it.frequency == 0.toShort() && mode.get() == BetterMemoryCardModes.INPUT -> {
-                    0 // Put zero frequency to the front on Input mode
-                }
-                else -> {
-                    // Frequencies from lowest to highest
-                    1 + it.frequency + Short.MAX_VALUE
-                }
-            }
+    fun groupOf(info: InfoWrapper): NetworkGroup? = groupByFrequency[info.frequency]
+
+    /** Every P2P in the same network as [info], including itself. */
+    fun networkOf(info: InfoWrapper): List<InfoWrapper> =
+        if (!info.bound) listOf(info) else groupOf(info)?.members ?: listOf(info)
+
+    // Selection
+
+    fun isSelected(info: InfoWrapper) = info.loc in selection
+
+    fun toggle(info: InfoWrapper) {
+        if (!selection.remove(info.loc)) selection.add(info.loc)
+        rangeStart = info.loc
+    }
+
+    /** Selects every visible P2P between the last toggled one and [info]. */
+    fun selectRange(info: InfoWrapper) {
+        val visible = lines.mapNotNull { (it as? ListLine.Member)?.info }
+        val from = visible.indexOfFirst { it.loc == rangeStart }
+        val to = visible.indexOf(info)
+        if (from == -1 || to == -1) {
+            toggle(info)
+            return
+        }
+        for (i in minOf(from, to)..maxOf(from, to)) {
+            selection.add(visible[i].loc)
+        }
+        rangeStart = info.loc
+    }
+
+    enum class GroupSelection {
+        NONE,
+        SOME,
+        ALL
+    }
+
+    fun selectionOf(group: NetworkGroup): GroupSelection {
+        val count = group.shown.count { isSelected(it) }
+        return when (count) {
+            0 -> GroupSelection.NONE
+            group.shown.size -> GroupSelection.ALL
+            else -> GroupSelection.SOME
         }
     }
 
-    /** Updates the filtered list. */
-    fun refilter() {
-        filter.updateFilter(searchStr.lowercase(Locale.getDefault()))
-        filtered =
-            sorted
-                .filter {
-                    if (it.loc == selectedEntry) {
-                        return@filter true
-                    }
-                    for ((f, strs) in filter.activeFilters) {
-                        if (!f.filter(it, strs?.toList())) {
-                            return@filter false
-                        }
-                    }
-                    true
-                }
-                .sortedBy {
-                    when {
-                        it.loc == selectedEntry -> Long.MIN_VALUE + 1
-                        it.frequency != 0.toShort() &&
-                            it.frequency == selectedInfo?.frequency &&
-                            !it.output -> Long.MIN_VALUE
-                        it.frequency != 0.toShort() && it.frequency == selectedInfo?.frequency ->
-                            Long.MIN_VALUE + 2
-                        filter.activeFilters.containsKey(Filter.NAME) -> {
-                            var hits = 0L
-                            var name = it.name
-                            for (f in filter.activeFilters[Filter.NAME]!!) {
-                                if (name.contains(f, true)) {
-                                    hits += 1
-                                    name = name.replaceFirst(f, "", true)
-                                }
-                            }
-                            -(hits * hits) + name.length
-                        }
-                        else -> it.frequency + Long.MAX_VALUE - (if (it.output) 0 else 1)
-                    }
-                }
+    /** Selects every shown member of the group, or deselects them if they all are selected. */
+    fun toggleGroup(group: NetworkGroup) {
+        if (selectionOf(group) == GroupSelection.ALL) {
+            group.shown.forEach { selection.remove(it.loc) }
+        } else {
+            group.shown.forEach { selection.add(it.loc) }
+        }
     }
 
-    /** Updates the sorted list and applies the filter again. */
+    fun selectAllShown() {
+        filtered.forEach { selection.add(it.loc) }
+    }
+
+    fun clearSelection() {
+        selection.clear()
+        rangeStart = null
+    }
+
+    fun focus(which: P2PLocation?) {
+        focusedEntry = masterMap[which]?.loc
+    }
+
+    /** Adds the focused P2P to the selection, used when the GUI is opened on a P2P. */
+    fun selectFocused() {
+        focusedEntry?.let { selection.add(it) }
+    }
+
+    // Collapsing
+
+    fun isCollapsed(group: NetworkGroup) = group.frequency in collapsed
+
+    fun toggleCollapsed(group: NetworkGroup) {
+        if (!collapsed.remove(group.frequency)) collapsed.add(group.frequency)
+        rebuildLines()
+    }
+
+    /** Expands the network of the focused P2P, and returns the index of its line. */
+    fun revealFocused(): Int {
+        val info = focusedInfo ?: return -1
+        groupOf(info)?.let { if (collapsed.remove(it.frequency)) rebuildLines() }
+        return lines.indexOfFirst { it is ListLine.Member && it.info == info }
+    }
+
+    // Updates
+
+    private fun groupSortKey(group: NetworkGroup): String =
+        when {
+            !group.bound -> "\u0002"
+            group.name.isNotEmpty() -> "\u0000" + group.name.lowercase()
+            else -> "\u0001" + formatFrequency(group.frequency)
+        }
+
+    private val memberOrder: Comparator<InfoWrapper> =
+        compareBy<InfoWrapper>(
+            { it.output },
+            { it.name.lowercase() },
+            { it.loc.dim.location().toString() },
+            { it.loc.pos.x },
+            { it.loc.pos.y },
+            { it.loc.pos.z },
+            { it.loc.facing.ordinal }
+        )
+
+    /** Regroups, applies the search and rebuilds the lines. */
     fun refresh() {
-        sorted.clear()
-        sorted.addAll(masterMap.values)
-        resort()
-        refilter()
+        filter.updateFilter(search.get().lowercase(Locale.getDefault()))
+        groups =
+            masterMap.values
+                .groupBy { it.frequency }
+                .map { (freq, members) -> NetworkGroup(freq, members.sortedWith(memberOrder)) }
+                .sortedBy(::groupSortKey)
+        groupByFrequency.clear()
+        groups.forEach { group ->
+            groupByFrequency[group.frequency] = group
+            for (info in group.members) {
+                info.networkInputs = if (group.bound) group.inputs else 0
+                info.networkOutputs = if (group.bound) group.outputs else 0
+                info.error = group.error
+            }
+            group.shown = group.members.filter(::matches)
+        }
+        filtered = groups.flatMap { it.shown }
+        rebuildLines()
     }
 
-    /** Completely refresh the master list. */
-    fun rebuild(updateList: Collection<InfoWrapper>, scrollbar: WidgetScrollBar, numEntries: Int) {
+    private fun matches(info: InfoWrapper): Boolean {
+        if (info.loc == focusedEntry) return true
+        for ((f, strs) in filter.activeFilters) {
+            if (!f.filter(info, strs?.toList())) return false
+        }
+        return true
+    }
+
+    private fun rebuildLines() {
+        val result = ArrayList<ListLine>()
+        for (group in groups) {
+            if (group.shown.isEmpty()) continue
+            result.add(ListLine.Header(group))
+            if (!isCollapsed(group)) {
+                group.shown.forEach { result.add(ListLine.Member(group, it)) }
+            }
+        }
+        lines = result
+    }
+
+    /** Replaces the whole list. */
+    fun rebuild(updateList: Collection<InfoWrapper>) {
         masterMap.clear()
-        updateList.forEach { masterMap[it.loc] = it }
-        sorted.clear()
-        sorted.addAll(masterMap.values)
-        resort()
-        // TODO: Extend the filtering mechanism.
-        refilter()
-        scrollbar.setRange(
-            0,
-            masterMap.size.coerceIn(0, (masterMap.size - numEntries).coerceAtLeast(0)),
-            23
-        )
+        update(updateList)
     }
 
-    /** Update the master list, and send the changes downstream to sorted/filtered */
-    fun update(updateList: Collection<InfoWrapper>, scrollbar: WidgetScrollBar, numEntries: Int) {
+    /** Updates P2Ps of the list and forgets the selection of P2Ps that are gone. */
+    fun update(updateList: Collection<InfoWrapper>) {
         updateList.forEach { masterMap[it.loc] = it }
-        sorted.clear()
-        sorted.addAll(masterMap.values)
-        resort()
-        // TODO: Extend the filtering mechanism.
-        refilter()
-        scrollbar.setRange(
-            0,
-            masterMap.size.coerceIn(0, (masterMap.size - numEntries).coerceAtLeast(0)),
-            23
-        )
-    }
-
-    fun select(which: P2PLocation?) {
-        selectedEntry = masterMap.getOrDefault(which, null)?.loc
+        selection.retainAll(masterMap.keys)
+        refresh()
     }
 }
