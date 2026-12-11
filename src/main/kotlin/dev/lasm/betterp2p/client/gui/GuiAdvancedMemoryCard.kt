@@ -105,11 +105,6 @@ class GuiAdvancedMemoryCard(val theMenu: AdvancedMemoryCardMenu) :
         button.commitType()
     }
 
-    private val searchText: String
-        get() = searchBar.value
-
-    private val infos = InfoList(menu.infos.map(::InfoWrapper), ::searchText)
-
     private val typeSelector: WidgetTypeSelector
 
     private val sortRules: List<Component> by lazy {
@@ -175,6 +170,12 @@ class GuiAdvancedMemoryCard(val theMenu: AdvancedMemoryCardMenu) :
     }
 
     fun getFont(): Font = font ?: Minecraft.getInstance().font
+
+    private val searchText: String
+        get() = searchBar.value
+
+    /** Declared after [searchBar]: it applies the search as soon as it is made. */
+    private val infos = InfoList(menu.infos.map(::InfoWrapper), ::searchText)
 
     val col by lazy { WidgetP2PColumn(this, infos, 0, 0, scrollBar) }
 
