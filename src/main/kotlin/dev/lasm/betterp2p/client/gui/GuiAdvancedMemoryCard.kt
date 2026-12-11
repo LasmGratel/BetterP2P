@@ -166,6 +166,15 @@ class GuiAdvancedMemoryCard(val theMenu: AdvancedMemoryCardMenu) :
             override fun isTooltipAreaVisible(): Boolean {
                 return isVisible
             }
+
+            override fun renderWidget(
+                guiGraphics: GuiGraphics,
+                mouseX: Int,
+                mouseY: Int,
+                partialTick: Float
+            ) {
+                super.renderWidget(guiGraphics, mouseX, mouseY, partialTick)
+            }
         }
     }
 
