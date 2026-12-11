@@ -1,5 +1,6 @@
 package dev.lasm.betterp2p.client.gui.widget
 
+import dev.lasm.betterp2p.BetterP2P
 import net.minecraft.client.gui.GuiGraphics
 import net.minecraft.client.gui.components.AbstractWidget
 import net.minecraft.client.gui.narration.NarrationElementOutput
@@ -16,16 +17,16 @@ class WidgetScrollBar(x: Int, y: Int) : AbstractWidget(x, y, 12, 15, Component.e
 
     var currentScroll = 0
 
-    val SCROLLER = ResourceLocation.withDefaultNamespace("container/creative_inventory/scroller")
+    val SCROLLER = ResourceLocation.fromNamespaceAndPath(BetterP2P.MOD_ID, "textures/gui/sprites/big_scroller.png")
     val SCROLLER_DISABLED =
-        ResourceLocation.withDefaultNamespace("container/creative_inventory/scroller_disabled")
-
+        ResourceLocation.fromNamespaceAndPath(BetterP2P.MOD_ID, "textures/gui/sprites/big_scroller_disabled.png")
     override fun renderWidget(graphics: GuiGraphics, mouseX: Int, mouseY: Int, partialTick: Float) {
         if (getRange() == 0) {
-            graphics.blitSprite(SCROLLER_DISABLED, x, y, 12, 15)
+            graphics.blit(SCROLLER_DISABLED, x, y, 0, 0f, 0f, 12, 15, 12, 15)
         } else {
             val offset = (currentScroll - minScroll) * (height - 15) / getRange()
-            graphics.blitSprite(SCROLLER, x, offset + y, 12, 15)
+            graphics.blit(SCROLLER, x, offset + y, 0, 0f, 0f, 12, 15, 12, 15)
+
         }
     }
 
