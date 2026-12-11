@@ -36,3 +36,4 @@ Documentation is now available to read: <https://lasmgratel.github.io/BetterP2P-
 - GlodBlock for the first 1.7.10 port
 - firenoo for the big revamps <3
 - AE2UEL Team for Betterer P2P
+- [AE2_bright_assets_and_redraws](https://github.com/xiaoleng5261/AE2_bright_assets_and_redraws) for modern light textures

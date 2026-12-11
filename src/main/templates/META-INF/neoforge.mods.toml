@@ -14,7 +14,7 @@ description = "${mod_description}"
 [[dependencies.${mod_id}]]
 modId = "neoforge"
 mandatory = true
-versionRange = "${neo_version_range}"
+versionRange = "[${neo_version},)"
 ordering = "NONE"
 side = "BOTH"
 
